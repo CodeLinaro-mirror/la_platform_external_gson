@@ -34,6 +34,9 @@ java_library {
         "gson/src/main/java/com/google/gson/**/*.java",
         ":GsonBuildConfig.java",
     ],
+    libs: [
+        "error_prone_annotations",
+    ],
     sdk_version: "current",
     min_sdk_version: "30",
     // b/267831518: Pin tradefed and dependencies to Java 11.
