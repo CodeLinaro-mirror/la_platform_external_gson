@@ -1,23 +1,10 @@
-/*
- * Copyright (C) 2022 Google Inc.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.gson.common.MoreAsserts;
 import java.util.AbstractMap.SimpleEntry;
@@ -32,20 +19,22 @@ import java.util.Map.Entry;
 import java.util.Set;
 import org.junit.Test;
 
-/** Tests for {@link JsonObject#asMap()}. */
+/**
+ * Tests for {@link JsonObject#asMap()}.
+ */
 public class JsonObjectAsMapTest {
   @Test
   public void testSize() {
     JsonObject o = new JsonObject();
-    assertThat(o.asMap().size()).isEqualTo(0);
+    assertEquals(0, o.asMap().size());
 
     o.addProperty("a", 1);
     Map<String, JsonElement> map = o.asMap();
-    assertThat(map).hasSize(1);
+    assertEquals(1, map.size());
 
     map.clear();
-    assertThat(map).hasSize(0);
-    assertThat(o.size()).isEqualTo(0);
+    assertEquals(0, map.size());
+    assertEquals(0, o.size());
   }
 
   @Test
@@ -54,9 +43,9 @@ public class JsonObjectAsMapTest {
     o.addProperty("a", 1);
 
     Map<String, JsonElement> map = o.asMap();
-    assertThat(map.containsKey("a")).isTrue();
-    assertThat(map.containsKey("b")).isFalse();
-    assertThat(map.containsKey(null)).isFalse();
+    assertTrue(map.containsKey("a"));
+    assertFalse(map.containsKey("b"));
+    assertFalse(map.containsKey(null));
   }
 
   @Test
@@ -66,13 +55,13 @@ public class JsonObjectAsMapTest {
     o.add("b", JsonNull.INSTANCE);
 
     Map<String, JsonElement> map = o.asMap();
-    assertThat(map.containsValue(new JsonPrimitive(1))).isTrue();
-    assertThat(map.containsValue(new JsonPrimitive(2))).isFalse();
-    assertThat(map.containsValue(null)).isFalse();
+    assertTrue(map.containsValue(new JsonPrimitive(1)));
+    assertFalse(map.containsValue(new JsonPrimitive(2)));
+    assertFalse(map.containsValue(null));
 
     @SuppressWarnings({"unlikely-arg-type", "CollectionIncompatibleType"})
     boolean containsInt = map.containsValue(1); // should only contain JsonPrimitive(1)
-    assertThat(containsInt).isFalse();
+    assertFalse(containsInt);
   }
 
   @Test
@@ -81,9 +70,9 @@ public class JsonObjectAsMapTest {
     o.addProperty("a", 1);
 
     Map<String, JsonElement> map = o.asMap();
-    assertThat(map.get("a")).isEqualTo(new JsonPrimitive(1));
-    assertThat(map.get("b")).isNull();
-    assertThat(map.get(null)).isNull();
+    assertEquals(new JsonPrimitive(1), map.get("a"));
+    assertNull(map.get("b"));
+    assertNull(map.get(null));
   }
 
   @Test
@@ -91,23 +80,32 @@ public class JsonObjectAsMapTest {
     JsonObject o = new JsonObject();
     Map<String, JsonElement> map = o.asMap();
 
-    assertThat(map.put("a", new JsonPrimitive(1))).isNull();
-    assertThat(map.get("a")).isEqualTo(new JsonPrimitive(1));
+    assertNull(map.put("a", new JsonPrimitive(1)));
+    assertEquals(1, map.size());
+    assertEquals(new JsonPrimitive(1), map.get("a"));
 
     JsonElement old = map.put("a", new JsonPrimitive(2));
-    assertThat(old).isEqualTo(new JsonPrimitive(1));
-    assertThat(map).hasSize(1);
-    assertThat(map.get("a")).isEqualTo(new JsonPrimitive(2));
-    assertThat(o.get("a")).isEqualTo(new JsonPrimitive(2));
+    assertEquals(new JsonPrimitive(1), old);
+    assertEquals(1, map.size());
+    assertEquals(new JsonPrimitive(2), map.get("a"));
+    assertEquals(new JsonPrimitive(2), o.get("a"));
 
-    assertThat(map.put("b", JsonNull.INSTANCE)).isNull();
-    assertThat(map.get("b")).isEqualTo(JsonNull.INSTANCE);
+    assertNull(map.put("b", JsonNull.INSTANCE));
+    assertEquals(JsonNull.INSTANCE, map.get("b"));
 
-    var e = assertThrows(NullPointerException.class, () -> map.put(null, new JsonPrimitive(1)));
-    assertThat(e).hasMessageThat().isEqualTo("key == null");
+    try {
+      map.put(null, new JsonPrimitive(1));
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("key == null", e.getMessage());
+    }
 
-    e = assertThrows(NullPointerException.class, () -> map.put("a", null));
-    assertThat(e).hasMessageThat().isEqualTo("value == null");
+    try {
+      map.put("a", null);
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("value == null", e.getMessage());
+    }
   }
 
   @Test
@@ -116,18 +114,18 @@ public class JsonObjectAsMapTest {
     o.addProperty("a", 1);
 
     Map<String, JsonElement> map = o.asMap();
-    assertThat(map.remove("b")).isNull();
-    assertThat(map).hasSize(1);
+    assertNull(map.remove("b"));
+    assertEquals(1, map.size());
 
     JsonElement old = map.remove("a");
-    assertThat(old).isEqualTo(new JsonPrimitive(1));
-    assertThat(map).hasSize(0);
+    assertEquals(new JsonPrimitive(1), old);
+    assertEquals(0, map.size());
 
-    assertThat(map.remove("a")).isNull();
-    assertThat(map).hasSize(0);
-    assertThat(o.size()).isEqualTo(0);
+    assertNull(map.remove("a"));
+    assertEquals(0, map.size());
+    assertEquals(0, o.size());
 
-    assertThat(map.remove(null)).isNull();
+    assertNull(map.remove(null));
   }
 
   @Test
@@ -141,20 +139,23 @@ public class JsonObjectAsMapTest {
 
     Map<String, JsonElement> map = o.asMap();
     map.putAll(otherMap);
-    assertThat(map).hasSize(2);
-    assertThat(map.get("a")).isEqualTo(new JsonPrimitive(2));
-    assertThat(map.get("b")).isEqualTo(new JsonPrimitive(3));
+    assertEquals(2, map.size());
+    assertEquals(new JsonPrimitive(2), map.get("a"));
+    assertEquals(new JsonPrimitive(3), map.get("b"));
 
-    var e =
-        assertThrows(
-            NullPointerException.class,
-            () -> map.putAll(Collections.singletonMap(null, new JsonPrimitive(1))));
-    assertThat(e).hasMessageThat().isEqualTo("key == null");
+    try {
+      map.putAll(Collections.<String, JsonElement>singletonMap(null, new JsonPrimitive(1)));
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("key == null", e.getMessage());
+    }
 
-    e =
-        assertThrows(
-            NullPointerException.class, () -> map.putAll(Collections.singletonMap("a", null)));
-    assertThat(e).hasMessageThat().isEqualTo("value == null");
+    try {
+      map.putAll(Collections.<String, JsonElement>singletonMap("a", null));
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("value == null", e.getMessage());
+    }
   }
 
   @Test
@@ -164,8 +165,8 @@ public class JsonObjectAsMapTest {
 
     Map<String, JsonElement> map = o.asMap();
     map.clear();
-    assertThat(map).hasSize(0);
-    assertThat(o.size()).isEqualTo(0);
+    assertEquals(0, map.size());
+    assertEquals(0, o.size());
   }
 
   @Test
@@ -177,14 +178,18 @@ public class JsonObjectAsMapTest {
     Map<String, JsonElement> map = o.asMap();
     Set<String> keySet = map.keySet();
     // Should contain keys in same order
-    assertThat(keySet).containsExactly("b", "a").inOrder();
+    assertEquals(Arrays.asList("b", "a"), new ArrayList<>(keySet));
 
     // Key set doesn't support insertions
-    assertThrows(UnsupportedOperationException.class, () -> keySet.add("c"));
+    try {
+      keySet.add("c");
+      fail();
+    } catch (UnsupportedOperationException e) {
+    }
 
-    assertThat(keySet.remove("a")).isTrue();
-    assertThat(map.keySet()).isEqualTo(Collections.singleton("b"));
-    assertThat(o.keySet()).isEqualTo(Collections.singleton("b"));
+    assertTrue(keySet.remove("a"));
+    assertEquals(Collections.singleton("b"), map.keySet());
+    assertEquals(Collections.singleton("b"), o.keySet());
   }
 
   @Test
@@ -196,16 +201,19 @@ public class JsonObjectAsMapTest {
     Map<String, JsonElement> map = o.asMap();
     Collection<JsonElement> values = map.values();
     // Should contain values in same order
-    assertThat(values).containsExactly(new JsonPrimitive(2), new JsonPrimitive(1)).inOrder();
+    assertEquals(Arrays.asList(new JsonPrimitive(2), new JsonPrimitive(1)), new ArrayList<>(values));
 
     // Values collection doesn't support insertions
-    assertThrows(UnsupportedOperationException.class, () -> values.add(new JsonPrimitive(3)));
+    try {
+      values.add(new JsonPrimitive(3));
+      fail();
+    } catch (UnsupportedOperationException e) {
+    }
 
-    assertThat(values.remove(new JsonPrimitive(2))).isTrue();
-    assertThat(new ArrayList<>(map.values()))
-        .isEqualTo(Collections.singletonList(new JsonPrimitive(1)));
-    assertThat(o.size()).isEqualTo(1);
-    assertThat(o.get("b")).isEqualTo(new JsonPrimitive(1));
+    assertTrue(values.remove(new JsonPrimitive(2)));
+    assertEquals(Collections.singletonList(new JsonPrimitive(1)), new ArrayList<>(map.values()));
+    assertEquals(1, o.size());
+    assertEquals(new JsonPrimitive(1), o.get("b"));
   }
 
   @Test
@@ -217,37 +225,38 @@ public class JsonObjectAsMapTest {
     Map<String, JsonElement> map = o.asMap();
     Set<Entry<String, JsonElement>> entrySet = map.entrySet();
 
-    List<Entry<?, ?>> expectedEntrySet =
-        Arrays.asList(
-            new SimpleEntry<>("b", new JsonPrimitive(2)),
-            new SimpleEntry<>("a", new JsonPrimitive(1)));
+    List<Entry<?, ?>> expectedEntrySet = Arrays.<Entry<?, ?>>asList(
+        new SimpleEntry<>("b", new JsonPrimitive(2)),
+        new SimpleEntry<>("a", new JsonPrimitive(1))
+    );
     // Should contain entries in same order
-    assertThat(new ArrayList<>(entrySet)).isEqualTo(expectedEntrySet);
+    assertEquals(expectedEntrySet, new ArrayList<>(entrySet));
 
-    // Entry set doesn't support insertions
-    assertThrows(
-        UnsupportedOperationException.class,
-        () -> entrySet.add(new SimpleEntry<>("c", new JsonPrimitive(3))));
+    try {
+      entrySet.add(new SimpleEntry<String, JsonElement>("c", new JsonPrimitive(3)));
+      fail();
+    } catch (UnsupportedOperationException e) {
+    }
 
-    assertThat(entrySet.remove(new SimpleEntry<>("a", new JsonPrimitive(1)))).isTrue();
-    assertThat(map.entrySet())
-        .isEqualTo(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(2))));
-    assertThat(o.entrySet())
-        .isEqualTo(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(2))));
+    assertTrue(entrySet.remove(new SimpleEntry<>("a", new JsonPrimitive(1))));
+    assertEquals(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(2))), map.entrySet());
+    assertEquals(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(2))), o.entrySet());
 
     // Should return false because entry has already been removed
-    assertThat(entrySet.remove(new SimpleEntry<>("a", new JsonPrimitive(1)))).isFalse();
+    assertFalse(entrySet.remove(new SimpleEntry<>("a", new JsonPrimitive(1))));
 
     Entry<String, JsonElement> entry = entrySet.iterator().next();
     JsonElement old = entry.setValue(new JsonPrimitive(3));
-    assertThat(old).isEqualTo(new JsonPrimitive(2));
-    assertThat(map.entrySet())
-        .isEqualTo(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(3))));
-    assertThat(o.entrySet())
-        .isEqualTo(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(3))));
+    assertEquals(new JsonPrimitive(2), old);
+    assertEquals(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(3))), map.entrySet());
+    assertEquals(Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(3))), o.entrySet());
 
-    var e = assertThrows(NullPointerException.class, () -> entry.setValue(null));
-    assertThat(e).hasMessageThat().isEqualTo("value == null");
+    try {
+      entry.setValue(null);
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("value == null", e.getMessage());
+    }
   }
 
   @Test
@@ -257,8 +266,8 @@ public class JsonObjectAsMapTest {
 
     Map<String, JsonElement> map = o.asMap();
     MoreAsserts.assertEqualsAndHashCode(map, Collections.singletonMap("a", new JsonPrimitive(1)));
-    assertThat(map.equals(Collections.emptyMap())).isFalse();
-    assertThat(map.equals(Collections.singletonMap("a", new JsonPrimitive(2)))).isFalse();
+    assertFalse(map.equals(Collections.emptyMap()));
+    assertFalse(map.equals(Collections.singletonMap("a", new JsonPrimitive(2))));
   }
 
   /** Verify that {@code JsonObject} updates are visible to view and vice versa */
@@ -268,11 +277,11 @@ public class JsonObjectAsMapTest {
     Map<String, JsonElement> map = o.asMap();
 
     o.addProperty("a", 1);
-    assertThat(map).hasSize(1);
-    assertThat(map.get("a")).isEqualTo(new JsonPrimitive(1));
+    assertEquals(1, map.size());
+    assertEquals(new JsonPrimitive(1), map.get("a"));
 
     map.put("b", new JsonPrimitive(2));
-    assertThat(o.size()).isEqualTo(2);
-    assertThat(map.get("b")).isEqualTo(new JsonPrimitive(2));
+    assertEquals(2, o.size());
+    assertEquals(new JsonPrimitive(2), o.get("b"));
   }
 }

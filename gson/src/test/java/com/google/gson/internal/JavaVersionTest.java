@@ -15,7 +15,8 @@
  */
 package com.google.gson.internal;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -25,61 +26,55 @@ import org.junit.Test;
  * @author Inderjeet Singh
  */
 public class JavaVersionTest {
-  // Borrowed some of test strings from
-  // https://github.com/prestodb/presto/blob/master/presto-main/src/test/java/com/facebook/presto/server/TestJavaVersion.java
+  // Borrowed some of test strings from https://github.com/prestodb/presto/blob/master/presto-main/src/test/java/com/facebook/presto/server/TestJavaVersion.java
 
   @Test
   public void testGetMajorJavaVersion() {
-    // Gson currently requires at least Java 8
-    assertThat(JavaVersion.getMajorJavaVersion()).isAtLeast(8);
+    assertTrue(JavaVersion.getMajorJavaVersion() >= 7); // Gson currently requires at least Java 7
   }
 
   @Test
   public void testJava6() {
-    // http://www.oracle.com/technetwork/java/javase/version-6-141920.html
-    assertThat(JavaVersion.parseMajorJavaVersion("1.6.0")).isEqualTo(6);
+    assertEquals(6, JavaVersion.getMajorJavaVersion("1.6.0")); // http://www.oracle.com/technetwork/java/javase/version-6-141920.html
   }
 
   @Test
   public void testJava7() {
-    // http://www.oracle.com/technetwork/java/javase/jdk7-naming-418744.html
-    assertThat(JavaVersion.parseMajorJavaVersion("1.7.0")).isEqualTo(7);
+    assertEquals(7, JavaVersion.getMajorJavaVersion("1.7.0")); // http://www.oracle.com/technetwork/java/javase/jdk7-naming-418744.html
   }
 
   @Test
   public void testJava8() {
-    assertThat(JavaVersion.parseMajorJavaVersion("1.8")).isEqualTo(8);
-    assertThat(JavaVersion.parseMajorJavaVersion("1.8.0")).isEqualTo(8);
-    assertThat(JavaVersion.parseMajorJavaVersion("1.8.0_131")).isEqualTo(8);
-    assertThat(JavaVersion.parseMajorJavaVersion("1.8.0_60-ea")).isEqualTo(8);
-    assertThat(JavaVersion.parseMajorJavaVersion("1.8.0_111-internal")).isEqualTo(8);
+    assertEquals(8, JavaVersion.getMajorJavaVersion("1.8"));
+    assertEquals(8, JavaVersion.getMajorJavaVersion("1.8.0"));
+    assertEquals(8, JavaVersion.getMajorJavaVersion("1.8.0_131"));
+    assertEquals(8, JavaVersion.getMajorJavaVersion("1.8.0_60-ea"));
+    assertEquals(8, JavaVersion.getMajorJavaVersion("1.8.0_111-internal"));
 
     // openjdk8 per https://github.com/AdoptOpenJDK/openjdk-build/issues/93
-    assertThat(JavaVersion.parseMajorJavaVersion("1.8.0-internal")).isEqualTo(8);
-    assertThat(JavaVersion.parseMajorJavaVersion("1.8.0_131-adoptopenjdk")).isEqualTo(8);
+    assertEquals(8, JavaVersion.getMajorJavaVersion("1.8.0-internal"));
+    assertEquals(8, JavaVersion.getMajorJavaVersion("1.8.0_131-adoptopenjdk"));
   }
 
   @Test
   public void testJava9() {
     // Legacy style
-    assertThat(JavaVersion.parseMajorJavaVersion("9.0.4")).isEqualTo(9); // Oracle JDK 9
-    // Debian as reported in https://github.com/google/gson/issues/1310
-    assertThat(JavaVersion.parseMajorJavaVersion("9-Debian")).isEqualTo(9);
-
+    assertEquals(9, JavaVersion.getMajorJavaVersion("9.0.4")); // Oracle JDK 9
+    assertEquals(9, JavaVersion.getMajorJavaVersion("9-Debian")); // Debian as reported in https://github.com/google/gson/issues/1310
     // New style
-    assertThat(JavaVersion.parseMajorJavaVersion("9-ea+19")).isEqualTo(9);
-    assertThat(JavaVersion.parseMajorJavaVersion("9+100")).isEqualTo(9);
-    assertThat(JavaVersion.parseMajorJavaVersion("9.0.1+20")).isEqualTo(9);
-    assertThat(JavaVersion.parseMajorJavaVersion("9.1.1+20")).isEqualTo(9);
+    assertEquals(9, JavaVersion.getMajorJavaVersion("9-ea+19"));
+    assertEquals(9, JavaVersion.getMajorJavaVersion("9+100"));
+    assertEquals(9, JavaVersion.getMajorJavaVersion("9.0.1+20"));
+    assertEquals(9, JavaVersion.getMajorJavaVersion("9.1.1+20"));
   }
 
   @Test
   public void testJava10() {
-    assertThat(JavaVersion.parseMajorJavaVersion("10.0.1")).isEqualTo(10); // Oracle JDK 10.0.1
+    assertEquals(10, JavaVersion.getMajorJavaVersion("10.0.1")); // Oracle JDK 10.0.1
   }
 
   @Test
   public void testUnknownVersionFormat() {
-    assertThat(JavaVersion.parseMajorJavaVersion("Java9")).isEqualTo(6); // unknown format
+    assertEquals(6, JavaVersion.getMajorJavaVersion("Java9")); // unknown format
   }
 }

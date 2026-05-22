@@ -27,7 +27,6 @@ import com.google.gson.JsonSerializer;
 import com.google.gson.annotations.SerializedName;
 import java.lang.reflect.Type;
 import java.util.Collection;
-import java.util.Objects;
 
 /**
  * Types used for testing JSON serialization and deserialization
@@ -36,7 +35,6 @@ import java.util.Objects;
  * @author Joel Leitch
  */
 public class TestTypes {
-  private TestTypes() {}
 
   public static class Base {
     public static final String BASE_NAME = Base.class.getSimpleName();
@@ -55,7 +53,6 @@ public class TestTypes {
   public static class ClassWithBaseField {
     public static final String FIELD_KEY = "base";
     public final Base base;
-
     public ClassWithBaseField(Base base) {
       this.base = base;
     }
@@ -64,7 +61,6 @@ public class TestTypes {
   public static class ClassWithBaseArrayField {
     public static final String FIELD_KEY = "base";
     public final Base[] base;
-
     public ClassWithBaseArrayField(Base[] base) {
       this.base = base;
     }
@@ -73,7 +69,6 @@ public class TestTypes {
   public static class ClassWithBaseCollectionField {
     public static final String FIELD_KEY = "base";
     public final Collection<Base> base;
-
     public ClassWithBaseCollectionField(Collection<Base> base) {
       this.base = base;
     }
@@ -81,7 +76,6 @@ public class TestTypes {
 
   public static class BaseSerializer implements JsonSerializer<Base> {
     public static final String NAME = BaseSerializer.class.getSimpleName();
-
     @Override
     public JsonElement serialize(Base src, Type typeOfSrc, JsonSerializationContext context) {
       JsonObject obj = new JsonObject();
@@ -89,10 +83,8 @@ public class TestTypes {
       return obj;
     }
   }
-
   public static class SubSerializer implements JsonSerializer<Sub> {
     public static final String NAME = SubSerializer.class.getSimpleName();
-
     @Override
     public JsonElement serialize(Sub src, Type typeOfSrc, JsonSerializationContext context) {
       JsonObject obj = new JsonObject();
@@ -144,7 +136,7 @@ public class TestTypes {
 
     @Override
     public int hashCode() {
-      int prime = 31;
+      final int prime = 31;
       int result = 1;
       result = prime * result + (booleanValue ? 1231 : 1237);
       result = prime * result + intValue;
@@ -154,24 +146,31 @@ public class TestTypes {
     }
 
     @Override
-    public boolean equals(Object o) {
-      if (this == o) {
+    public boolean equals(Object obj) {
+      if (this == obj)
         return true;
-      }
-      if (!(o instanceof BagOfPrimitives)) {
+      if (obj == null)
         return false;
-      }
-      BagOfPrimitives that = (BagOfPrimitives) o;
-      return longValue == that.longValue
-          && getIntValue() == that.getIntValue()
-          && booleanValue == that.booleanValue
-          && Objects.equals(stringValue, that.stringValue);
+      if (getClass() != obj.getClass())
+        return false;
+      BagOfPrimitives other = (BagOfPrimitives) obj;
+      if (booleanValue != other.booleanValue)
+        return false;
+      if (intValue != other.intValue)
+        return false;
+      if (longValue != other.longValue)
+        return false;
+      if (stringValue == null) {
+        if (other.stringValue != null)
+          return false;
+      } else if (!stringValue.equals(other.stringValue))
+        return false;
+      return true;
     }
 
     @Override
     public String toString() {
-      return String.format(
-          "(longValue=%d,intValue=%d,booleanValue=%b,stringValue=%s)",
+      return String.format("(longValue=%d,intValue=%d,booleanValue=%b,stringValue=%s)",
           longValue, intValue, booleanValue, stringValue);
     }
   }
@@ -228,13 +227,12 @@ public class TestTypes {
     }
   }
 
-  // for missing hashCode() override
-  @SuppressWarnings({"overrides", "EqualsHashCode"})
+  @SuppressWarnings("overrides") // for missing hashCode() override
   public static class ClassWithNoFields {
     // Nothing here..
     @Override
     public boolean equals(Object other) {
-      return other instanceof ClassWithNoFields;
+      return other.getClass() == ClassWithNoFields.class;
     }
   }
 
@@ -282,7 +280,7 @@ public class TestTypes {
     }
 
     public ClassWithTransientFields(long value) {
-      longValue = new long[] {value};
+      longValue = new long[] { value };
       transientLongValue = value + 1;
     }
 
@@ -327,14 +325,12 @@ public class TestTypes {
 
   public static class ArrayOfObjects {
     private final BagOfPrimitives[] elements;
-
     public ArrayOfObjects() {
       elements = new BagOfPrimitives[3];
       for (int i = 0; i < elements.length; ++i) {
-        elements[i] = new BagOfPrimitives(i, i + 2, false, "i" + i);
+        elements[i] = new BagOfPrimitives(i, i+2, false, "i"+i);
       }
     }
-
     public String getExpectedJson() {
       StringBuilder sb = new StringBuilder("{\"elements\":[");
       boolean first = true;
@@ -360,7 +356,6 @@ public class TestTypes {
       }
       return "{\"ref\":" + ref.getExpectedJson() + "}";
     }
-
     @Override
     public boolean equals(Object obj) {
       return true;
@@ -374,7 +369,6 @@ public class TestTypes {
 
   public static class ClassWithArray {
     public final Object[] array;
-
     public ClassWithArray() {
       array = null;
     }
@@ -386,27 +380,21 @@ public class TestTypes {
 
   public static class ClassWithObjects {
     public final BagOfPrimitives bag;
-
     public ClassWithObjects() {
       this(new BagOfPrimitives());
     }
-
     public ClassWithObjects(BagOfPrimitives bag) {
       this.bag = bag;
     }
   }
 
   public static class ClassWithSerializedNameFields {
-    @SerializedName("fooBar")
-    public final int f;
-
-    @SerializedName("Another Foo")
-    public final int g;
+    @SerializedName("fooBar") public final int f;
+    @SerializedName("Another Foo") public final int g;
 
     public ClassWithSerializedNameFields() {
       this(1, 4);
     }
-
     public ClassWithSerializedNameFields(int f, int g) {
       this.f = f;
       this.g = g;
@@ -417,14 +405,13 @@ public class TestTypes {
     }
   }
 
-  public static class CrazyLongTypeAdapter implements JsonSerializer<Long>, JsonDeserializer<Long> {
+  public static class CrazyLongTypeAdapter
+      implements JsonSerializer<Long>, JsonDeserializer<Long> {
     public static final long DIFFERENCE = 5L;
-
     @Override
     public JsonElement serialize(Long src, Type typeOfSrc, JsonSerializationContext context) {
       return new JsonPrimitive(src + DIFFERENCE);
     }
-
     @Override
     public Long deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context)
         throws JsonParseException {

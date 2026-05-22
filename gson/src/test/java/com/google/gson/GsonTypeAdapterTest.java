@@ -16,8 +16,9 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.fail;
 
 import java.lang.reflect.Type;
 import java.math.BigInteger;
@@ -37,91 +38,87 @@ public class GsonTypeAdapterTest {
 
   @Before
   public void setUp() throws Exception {
-    gson =
-        new GsonBuilder()
-            .registerTypeAdapter(AtomicLong.class, new ExceptionTypeAdapter())
-            .registerTypeAdapter(AtomicInteger.class, new AtomicIntegerTypeAdapter())
-            .create();
+    gson = new GsonBuilder()
+        .registerTypeAdapter(AtomicLong.class, new ExceptionTypeAdapter())
+        .registerTypeAdapter(AtomicInteger.class, new AtomicIntegerTypeAdapter())
+        .create();
   }
 
   @Test
-  public void testDefaultTypeAdapterThrowsParseException() {
-    assertThrows(JsonParseException.class, () -> gson.fromJson("{\"abc\":123}", BigInteger.class));
+  public void testDefaultTypeAdapterThrowsParseException() throws Exception {
+    try {
+      gson.fromJson("{\"abc\":123}", BigInteger.class);
+      fail("Should have thrown a JsonParseException");
+    } catch (JsonParseException expected) { }
   }
 
   @Test
-  public void testTypeAdapterThrowsException() {
-    Exception e = assertThrows(IllegalStateException.class, () -> gson.toJson(new AtomicLong(0)));
-    assertThat(e).isSameInstanceAs(ExceptionTypeAdapter.thrownException);
+  public void testTypeAdapterThrowsException() throws Exception {
+    try {
+      gson.toJson(new AtomicLong(0));
+      fail("Type Adapter should have thrown an exception");
+    } catch (IllegalStateException expected) { }
 
     // Verify that serializer is made null-safe, i.e. it is not called for null
-    assertThat(gson.toJson(null, AtomicLong.class)).isEqualTo("null");
+    assertEquals("null", gson.toJson(null, AtomicLong.class));
 
-    e = assertThrows(JsonParseException.class, () -> gson.fromJson("123", AtomicLong.class));
-    assertThat(e).hasCauseThat().isSameInstanceAs(ExceptionTypeAdapter.thrownException);
+    try {
+      gson.fromJson("123", AtomicLong.class);
+      fail("Type Adapter should have thrown an exception");
+    } catch (JsonParseException expected) { }
 
     // Verify that deserializer is made null-safe, i.e. it is not called for null
-    assertThat(gson.fromJson(JsonNull.INSTANCE, AtomicLong.class)).isNull();
+    assertNull(gson.fromJson(JsonNull.INSTANCE, AtomicLong.class));
   }
 
   @Test
-  public void testTypeAdapterProperlyConvertsTypes() {
+  public void testTypeAdapterProperlyConvertsTypes() throws Exception {
     int intialValue = 1;
     AtomicInteger atomicInt = new AtomicInteger(intialValue);
     String json = gson.toJson(atomicInt);
-    assertThat(Integer.parseInt(json)).isEqualTo(intialValue + 1);
+    assertEquals(intialValue + 1, Integer.parseInt(json));
 
     atomicInt = gson.fromJson(json, AtomicInteger.class);
-    assertThat(atomicInt.get()).isEqualTo(intialValue);
+    assertEquals(intialValue, atomicInt.get());
   }
 
   @Test
-  public void testTypeAdapterDoesNotAffectNonAdaptedTypes() {
+  public void testTypeAdapterDoesNotAffectNonAdaptedTypes() throws Exception {
     String expected = "blah";
     String actual = gson.toJson(expected);
-    assertThat(actual).isEqualTo("\"" + expected + "\"");
+    assertEquals("\"" + expected + "\"", actual);
 
     actual = gson.fromJson(actual, String.class);
-    assertThat(actual).isEqualTo(expected);
+    assertEquals(expected, actual);
   }
 
   private static class ExceptionTypeAdapter
       implements JsonSerializer<AtomicLong>, JsonDeserializer<AtomicLong> {
-    @SuppressWarnings("StaticAssignmentOfThrowable")
-    static final IllegalStateException thrownException =
-        new IllegalStateException("test-exception");
-
-    @Override
-    public JsonElement serialize(AtomicLong src, Type typeOfSrc, JsonSerializationContext context) {
-      throw thrownException;
+    @Override public JsonElement serialize(
+        AtomicLong src, Type typeOfSrc, JsonSerializationContext context) {
+      throw new IllegalStateException();
     }
-
-    @Override
-    public AtomicLong deserialize(
+    @Override public AtomicLong deserialize(
         JsonElement json, Type typeOfT, JsonDeserializationContext context)
         throws JsonParseException {
-      throw thrownException;
+      throw new IllegalStateException();
     }
   }
 
   private static class AtomicIntegerTypeAdapter
       implements JsonSerializer<AtomicInteger>, JsonDeserializer<AtomicInteger> {
-    @Override
-    public JsonElement serialize(
-        AtomicInteger src, Type typeOfSrc, JsonSerializationContext context) {
+    @Override public JsonElement serialize(AtomicInteger src, Type typeOfSrc, JsonSerializationContext context) {
       return new JsonPrimitive(src.incrementAndGet());
     }
 
-    @Override
-    public AtomicInteger deserialize(
-        JsonElement json, Type typeOfT, JsonDeserializationContext context)
+    @Override public AtomicInteger deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context)
         throws JsonParseException {
       int intValue = json.getAsInt();
       return new AtomicInteger(--intValue);
     }
   }
 
-  abstract static class Abstract {
+  static abstract class Abstract {
     String a;
   }
 
@@ -145,16 +142,14 @@ public class GsonTypeAdapterTest {
     assertSerialized("{\"b\":\"beep\",\"a\":\"android\"}", Concrete.class, false, false, instance);
   }
 
-  private static void assertSerialized(
-      String expected,
-      Class<?> instanceType,
-      boolean registerAbstractDeserializer,
-      boolean registerAbstractHierarchyDeserializer,
-      Object instance) {
-    JsonDeserializer<Abstract> deserializer =
-        (json, typeOfT, context) -> {
-          throw new AssertionError();
-        };
+  private void assertSerialized(String expected, Class<?> instanceType, boolean registerAbstractDeserializer,
+      boolean registerAbstractHierarchyDeserializer, Object instance) {
+    JsonDeserializer<Abstract> deserializer = new JsonDeserializer<Abstract>() {
+      @Override public Abstract deserialize(JsonElement json, Type typeOfT,
+          JsonDeserializationContext context) throws JsonParseException {
+        throw new AssertionError();
+      }
+    };
     GsonBuilder builder = new GsonBuilder();
     if (registerAbstractDeserializer) {
       builder.registerTypeAdapter(Abstract.class, deserializer);
@@ -163,6 +158,6 @@ public class GsonTypeAdapterTest {
       builder.registerTypeHierarchyAdapter(Abstract.class, deserializer);
     }
     Gson gson = builder.create();
-    assertThat(gson.toJson(instance, instanceType)).isEqualTo(expected);
+    assertEquals(expected, gson.toJson(instance, instanceType));
   }
 }

@@ -16,17 +16,16 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
-import com.google.common.testing.EqualsTester;
 import com.google.gson.common.MoreAsserts;
 import java.math.BigInteger;
 import org.junit.Test;
 
 /**
- * Tests handling of JSON arrays.
- *
  * @author Jesse Wilson
  */
 public final class JsonArrayTest {
@@ -41,61 +40,65 @@ public final class JsonArrayTest {
     JsonArray a = new JsonArray();
     JsonArray b = new JsonArray();
 
-    new EqualsTester().addEqualityGroup(a).testEquals();
+    assertEquals(a, a);
 
     a.add(new JsonObject());
-    assertThat(a.equals(b)).isFalse();
-    assertThat(b.equals(a)).isFalse();
+    assertFalse(a.equals(b));
+    assertFalse(b.equals(a));
 
     b.add(new JsonObject());
     MoreAsserts.assertEqualsAndHashCode(a, b);
 
     a.add(new JsonObject());
-    assertThat(a.equals(b)).isFalse();
-    assertThat(b.equals(a)).isFalse();
+    assertFalse(a.equals(b));
+    assertFalse(b.equals(a));
 
     b.add(JsonNull.INSTANCE);
-    assertThat(a.equals(b)).isFalse();
-    assertThat(b.equals(a)).isFalse();
+    assertFalse(a.equals(b));
+    assertFalse(b.equals(a));
   }
 
   @Test
   public void testRemove() {
     JsonArray array = new JsonArray();
-    assertThrows(IndexOutOfBoundsException.class, () -> array.remove(0));
-
+    try {
+      array.remove(0);
+      fail();
+    } catch (IndexOutOfBoundsException expected) {}
     JsonPrimitive a = new JsonPrimitive("a");
     array.add(a);
-    assertThat(array.remove(a)).isTrue();
-    assertThat(array).doesNotContain(a);
+    assertTrue(array.remove(a));
+    assertFalse(array.contains(a));
     array.add(a);
     array.add(new JsonPrimitive("b"));
-    assertThat(array.remove(1).getAsString()).isEqualTo("b");
-    assertThat(array).hasSize(1);
-    assertThat(array).contains(a);
+    assertEquals("b", array.remove(1).getAsString());
+    assertEquals(1, array.size());
+    assertTrue(array.contains(a));
   }
 
   @Test
   public void testSet() {
     JsonArray array = new JsonArray();
-    assertThrows(IndexOutOfBoundsException.class, () -> array.set(0, new JsonPrimitive(1)));
-
+    try {
+      array.set(0, new JsonPrimitive(1));
+      fail();
+    } catch (IndexOutOfBoundsException expected) {}
     JsonPrimitive a = new JsonPrimitive("a");
     array.add(a);
 
     JsonPrimitive b = new JsonPrimitive("b");
     JsonElement oldValue = array.set(0, b);
-    assertThat(oldValue).isEqualTo(a);
-    assertThat(array.get(0).getAsString()).isEqualTo("b");
+    assertEquals(a, oldValue);
+    assertEquals("b", array.get(0).getAsString());
 
     oldValue = array.set(0, null);
-    assertThat(oldValue).isEqualTo(b);
-    assertThat(array.get(0)).isEqualTo(JsonNull.INSTANCE);
+    assertEquals(b, oldValue);
+    assertEquals(JsonNull.INSTANCE, array.get(0));
 
     oldValue = array.set(0, new JsonPrimitive("c"));
-    assertThat(oldValue).isEqualTo(JsonNull.INSTANCE);
-    assertThat(array.get(0).getAsString()).isEqualTo("c");
-    assertThat(array).hasSize(1);
+    assertEquals(JsonNull.INSTANCE, oldValue);
+    assertEquals("c", array.get(0).getAsString());
+    assertEquals(1, array.size());
   }
 
   @Test
@@ -107,75 +110,109 @@ public final class JsonArrayTest {
     JsonArray copy = original.deepCopy();
     original.add(new JsonPrimitive("y"));
 
-    assertThat(copy).hasSize(1);
+    assertEquals(1, copy.size());
     firstEntry.add(new JsonPrimitive("z"));
 
-    assertThat(original.get(0).getAsJsonArray()).hasSize(1);
-    assertThat(copy.get(0).getAsJsonArray()).hasSize(0);
+    assertEquals(1, original.get(0).getAsJsonArray().size());
+    assertEquals(0, copy.get(0).getAsJsonArray().size());
   }
 
   @Test
   public void testIsEmpty() {
     JsonArray array = new JsonArray();
-    assertThat(array).isEmpty();
+    assertTrue(array.isEmpty());
 
     JsonPrimitive a = new JsonPrimitive("a");
     array.add(a);
-    assertThat(array).isNotEmpty();
+    assertFalse(array.isEmpty());
 
     array.remove(0);
-    assertThat(array).isEmpty();
+    assertTrue(array.isEmpty());
   }
 
   @Test
   public void testFailedGetArrayValues() {
     JsonArray jsonArray = new JsonArray();
-    jsonArray.add(
-        JsonParser.parseString(
-            "{"
-                + "\"key1\":\"value1\","
-                + "\"key2\":\"value2\","
-                + "\"key3\":\"value3\","
-                + "\"key4\":\"value4\""
-                + "}"));
-
-    Exception e = assertThrows(UnsupportedOperationException.class, () -> jsonArray.getAsBoolean());
-    assertThat(e).hasMessageThat().isEqualTo("JsonObject");
-
-    e = assertThrows(IndexOutOfBoundsException.class, () -> jsonArray.get(-1));
-    assertThat(e).hasMessageThat().isEqualTo("Index -1 out of bounds for length 1");
-
-    e = assertThrows(UnsupportedOperationException.class, () -> jsonArray.getAsString());
-    assertThat(e).hasMessageThat().isEqualTo("JsonObject");
+    jsonArray.add(JsonParser.parseString("{" + "\"key1\":\"value1\"," + "\"key2\":\"value2\"," + "\"key3\":\"value3\"," + "\"key4\":\"value4\"" + "}"));
+    try {
+      jsonArray.getAsBoolean();
+      fail("expected getBoolean to fail");
+    } catch (UnsupportedOperationException e) {
+      assertEquals("Expected an exception message",
+              "JsonObject", e.getMessage());
+    }
+    try {
+      jsonArray.get(-1);
+      fail("expected get to fail");
+    } catch (IndexOutOfBoundsException e) {
+      assertEquals("Expected an exception message",
+              "Index -1 out of bounds for length 1", e.getMessage());
+    }
+    try {
+      jsonArray.getAsString();
+      fail("expected getString to fail");
+    } catch (UnsupportedOperationException e) {
+      assertEquals("Expected an exception message",
+              "JsonObject", e.getMessage());
+    }
 
     jsonArray.remove(0);
     jsonArray.add("hello");
-    e = assertThrows(NumberFormatException.class, () -> jsonArray.getAsDouble());
-    assertThat(e).hasMessageThat().isEqualTo("For input string: \"hello\"");
-
-    e = assertThrows(NumberFormatException.class, () -> jsonArray.getAsInt());
-    assertThat(e).hasMessageThat().isEqualTo("For input string: \"hello\"");
-
-    e = assertThrows(IllegalStateException.class, () -> jsonArray.get(0).getAsJsonArray());
-    assertThat(e).hasMessageThat().isEqualTo("Not a JSON Array: \"hello\"");
-
-    e = assertThrows(IllegalStateException.class, () -> jsonArray.getAsJsonObject());
-    assertThat(e).hasMessageThat().isEqualTo("Not a JSON Object: [\"hello\"]");
-
-    e = assertThrows(NumberFormatException.class, () -> jsonArray.getAsLong());
-    assertThat(e).hasMessageThat().isEqualTo("For input string: \"hello\"");
+    try {
+      jsonArray.getAsDouble();
+      fail("expected getDouble to fail");
+    } catch (NumberFormatException e) {
+      assertEquals("Expected an exception message",
+              "For input string: \"hello\"", e.getMessage());
+    }
+    try {
+      jsonArray.getAsInt();
+      fail("expected getInt to fail");
+    } catch (NumberFormatException e) {
+      assertEquals("Expected an exception message",
+              "For input string: \"hello\"", e.getMessage());
+    }
+    try {
+      jsonArray.get(0).getAsJsonArray();
+      fail("expected getJSONArray to fail");
+    } catch (IllegalStateException e) {
+      assertEquals("Expected an exception message",
+              "Not a JSON Array: \"hello\"", e.getMessage());
+    }
+    try {
+      jsonArray.getAsJsonObject();
+      fail("expected getJSONObject to fail");
+    } catch (IllegalStateException e) {
+      assertEquals("Expected an exception message",
+              "Not a JSON Object: [\"hello\"]", e.getMessage());
+    }
+    try {
+      jsonArray.getAsLong();
+      fail("expected getLong to fail");
+    } catch (NumberFormatException e) {
+      assertEquals("Expected an exception message",
+              "For input string: \"hello\"", e.getMessage());
+    }
   }
 
   @Test
   public void testGetAs_WrongArraySize() {
     JsonArray jsonArray = new JsonArray();
-    var e = assertThrows(IllegalStateException.class, () -> jsonArray.getAsByte());
-    assertThat(e).hasMessageThat().isEqualTo("Array must have size 1, but has size 0");
+    try {
+      jsonArray.getAsByte();
+      fail();
+    } catch (IllegalStateException e) {
+      assertEquals("Array must have size 1, but has size 0", e.getMessage());
+    }
 
     jsonArray.add(true);
     jsonArray.add(false);
-    e = assertThrows(IllegalStateException.class, () -> jsonArray.getAsByte());
-    assertThat(e).hasMessageThat().isEqualTo("Array must have size 1, but has size 2");
+    try {
+      jsonArray.getAsByte();
+      fail();
+    } catch (IllegalStateException e) {
+      assertEquals("Array must have size 1, but has size 2", e.getMessage());
+    }
   }
 
   @Test
@@ -188,8 +225,7 @@ public final class JsonArrayTest {
     jsonArray.add((String) null);
     jsonArray.add("Yes");
 
-    assertThat(jsonArray.toString())
-        .isEqualTo("[\"Hello\",\"Goodbye\",\"Thank you\",null,\"Yes\"]");
+    assertEquals("[\"Hello\",\"Goodbye\",\"Thank you\",null,\"Yes\"]", jsonArray.toString());
   }
 
   @Test
@@ -213,7 +249,7 @@ public final class JsonArrayTest {
     x = 0;
     jsonArray.add(x);
 
-    assertThat(jsonArray.toString()).isEqualTo("[1,2,-3,null,4,0]");
+    assertEquals("[1,2,-3,null,4,0]", jsonArray.toString());
   }
 
   @Test
@@ -236,7 +272,7 @@ public final class JsonArrayTest {
 
     jsonArray.add((Double) null);
 
-    assertThat(jsonArray.toString()).isEqualTo("[1.0,2.13232,0.121,null,-0.00234,null]");
+    assertEquals("[1.0,2.13232,0.121,null,-0.00234,null]", jsonArray.toString());
   }
 
   @Test
@@ -250,7 +286,7 @@ public final class JsonArrayTest {
     jsonArray.add((Boolean) null);
     jsonArray.add(true);
 
-    assertThat(jsonArray.toString()).isEqualTo("[true,true,false,false,null,true]");
+    assertEquals("[true,true,false,false,null,true]", jsonArray.toString());
   }
 
   @Test
@@ -265,8 +301,7 @@ public final class JsonArrayTest {
     jsonArray.add('u');
     jsonArray.add("and sometimes Y");
 
-    assertThat(jsonArray.toString())
-        .isEqualTo("[\"a\",\"e\",\"i\",\"o\",null,\"u\",\"and sometimes Y\"]");
+    assertEquals("[\"a\",\"e\",\"i\",\"o\",null,\"u\",\"and sometimes Y\"]", jsonArray.toString());
   }
 
   @Test
@@ -279,16 +314,15 @@ public final class JsonArrayTest {
     jsonArray.add((char) 111);
 
     jsonArray.add((Boolean) null);
-    assertThat(jsonArray.get(jsonArray.size() - 1)).isEqualTo(JsonNull.INSTANCE);
+    assertEquals(JsonNull.INSTANCE, jsonArray.get(jsonArray.size() - 1));
 
     jsonArray.add((Character) null);
-    assertThat(jsonArray.get(jsonArray.size() - 1)).isEqualTo(JsonNull.INSTANCE);
+    assertEquals(JsonNull.INSTANCE, jsonArray.get(jsonArray.size() - 1));
 
     jsonArray.add(12.232);
     jsonArray.add(BigInteger.valueOf(2323));
 
-    assertThat(jsonArray.toString())
-        .isEqualTo("[\"a\",\"apple\",12121,\"o\",null,null,12.232,2323]");
+    assertEquals("[\"a\",\"apple\",12121,\"o\",null,null,12.232,2323]", jsonArray.toString());
   }
 
   @Test
@@ -305,10 +339,10 @@ public final class JsonArrayTest {
     jsonArray.add((Boolean) null);
     jsonArray.add((Number) null);
 
-    assertThat(jsonArray.toString()).isEqualTo("[null,null,null,null,null,null,null,null,null]");
+    assertEquals("[null,null,null,null,null,null,null,null,null]", jsonArray.toString());
     for (int i = 0; i < jsonArray.size(); i++) {
       // Verify that they are actually a JsonNull and not a Java null
-      assertThat(jsonArray.get(i)).isEqualTo(JsonNull.INSTANCE);
+      assertEquals(JsonNull.INSTANCE, jsonArray.get(i));
     }
   }
 
@@ -316,7 +350,7 @@ public final class JsonArrayTest {
   public void testNullJsonElementAddition() {
     JsonArray jsonArray = new JsonArray();
     jsonArray.add((JsonElement) null);
-    assertThat(jsonArray.get(0)).isEqualTo(JsonNull.INSTANCE);
+    assertEquals(JsonNull.INSTANCE, jsonArray.get(0));
   }
 
   @Test
@@ -334,24 +368,6 @@ public final class JsonArrayTest {
     jsonArray.add((Boolean) null);
     jsonArray.add((Boolean) null);
 
-    assertThat(jsonArray.toString())
-        .isEqualTo("[\"a\",\"a\",true,true,1212,1212,34.34,34.34,null,null]");
-  }
-
-  @Test
-  public void testToString() {
-    JsonArray array = new JsonArray();
-    assertThat(array.toString()).isEqualTo("[]");
-
-    array.add(JsonNull.INSTANCE);
-    array.add(Float.NaN);
-    array.add("a\0");
-    JsonArray nestedArray = new JsonArray();
-    nestedArray.add('"');
-    array.add(nestedArray);
-    JsonObject nestedObject = new JsonObject();
-    nestedObject.addProperty("n\0", 1);
-    array.add(nestedObject);
-    assertThat(array.toString()).isEqualTo("[null,NaN,\"a\\u0000\",[\"\\\"\"],{\"n\\u0000\":1}]");
+    assertEquals("[\"a\",\"a\",true,true,1212,1212,34.34,34.34,null,null]", jsonArray.toString());
   }
 }

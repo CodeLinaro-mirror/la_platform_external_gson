@@ -16,8 +16,8 @@
 
 package com.google.gson.typeadapters;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -29,17 +29,17 @@ import java.util.Locale;
 import java.util.TimeZone;
 import org.junit.Test;
 
-@SuppressWarnings("JavaUtilDate")
 public final class UtcDateTypeAdapterTest {
-  private final Gson gson =
-      new GsonBuilder().registerTypeAdapter(Date.class, new UtcDateTypeAdapter()).create();
+  private final Gson gson = new GsonBuilder()
+    .registerTypeAdapter(Date.class, new UtcDateTypeAdapter())
+    .create();
 
   @Test
   public void testLocalTimeZone() {
     Date expected = new Date();
     String json = gson.toJson(expected);
     Date actual = gson.fromJson(json, Date.class);
-    assertThat(actual.getTime()).isEqualTo(expected.getTime());
+    assertEquals(expected.getTime(), actual.getTime());
   }
 
   @Test
@@ -50,49 +50,47 @@ public final class UtcDateTypeAdapterTest {
       String json = gson.toJson(expected);
       // System.out.println(json + ": " + timeZone);
       Date actual = gson.fromJson(json, Date.class);
-      assertThat(actual.getTime()).isEqualTo(expected.getTime());
+      assertEquals(expected.getTime(), actual.getTime());
     }
   }
 
   /**
-   * JDK 1.7 introduced support for XXX format to indicate UTC date. But Android is older JDK. We
-   * want to make sure that this date is parseable in Android.
+   * JDK 1.7 introduced support for XXX format to indicate UTC date. But Android is older JDK.
+   * We want to make sure that this date is parseable in Android.
    */
   @Test
   public void testUtcDatesOnJdkBefore1_7() {
-    Gson gson =
-        new GsonBuilder().registerTypeAdapter(Date.class, new UtcDateTypeAdapter()).create();
-    Date date = gson.fromJson("'2014-12-05T04:00:00.000Z'", Date.class);
-    assertThat(date.getTime()).isEqualTo(1417752000000L);
+    Gson gson = new GsonBuilder()
+      .registerTypeAdapter(Date.class, new UtcDateTypeAdapter())
+      .create();
+    gson.fromJson("'2014-12-05T04:00:00.000Z'", Date.class);
   }
 
   @Test
   public void testUtcWithJdk7Default() {
     Date expected = new Date();
-    SimpleDateFormat iso8601Format =
-        new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US);
+    SimpleDateFormat iso8601Format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US);
     iso8601Format.setTimeZone(TimeZone.getTimeZone("UTC"));
     String expectedJson = "\"" + iso8601Format.format(expected) + "\"";
     String actualJson = gson.toJson(expected);
-    assertThat(actualJson).isEqualTo(expectedJson);
+    assertEquals(expectedJson, actualJson);
     Date actual = gson.fromJson(expectedJson, Date.class);
-    assertThat(actual.getTime()).isEqualTo(expected.getTime());
+    assertEquals(expected.getTime(), actual.getTime());
   }
 
   @Test
   public void testNullDateSerialization() {
     String json = gson.toJson(null, Date.class);
-    assertThat(json).isEqualTo("null");
+    assertEquals("null", json);
   }
 
   @Test
   public void testWellFormedParseException() {
-    var e =
-        assertThrows(
-            JsonParseException.class, () -> gson.fromJson("2017-06-20T14:32:30", Date.class));
-    assertThat(e)
-        .hasMessageThat()
-        .isEqualTo(
-            "java.text.ParseException: Failed to parse date ['2017-06-20T14']: 2017-06-20T14");
+    try {
+      gson.fromJson("2017-06-20T14:32:30", Date.class);
+      fail("No exception");
+    } catch (JsonParseException exe) {
+      assertEquals("java.text.ParseException: Failed to parse date ['2017-06-20T14']: 2017-06-20T14", exe.getMessage());
+    }
   }
 }

@@ -16,9 +16,11 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 
-import com.google.gson.internal.GsonTypes;
+import com.google.gson.internal.$Gson$Types;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -27,7 +29,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Unit tests for {@code ParameterizedType}s created by the {@link GsonTypes} class.
+ * Unit tests for {@code ParameterizedType}s created by the {@link $Gson$Types} class.
  *
  * @author Inderjeet Singh
  * @author Joel Leitch
@@ -37,23 +39,23 @@ public class ParameterizedTypeTest {
 
   @Before
   public void setUp() throws Exception {
-    ourType = GsonTypes.newParameterizedTypeWithOwner(null, List.class, String.class);
+    ourType = $Gson$Types.newParameterizedTypeWithOwner(null, List.class, String.class);
   }
 
   @Test
-  public void testOurTypeFunctionality() {
+  public void testOurTypeFunctionality() throws Exception {
     Type parameterizedType = new TypeToken<List<String>>() {}.getType();
-    assertThat(ourType.getOwnerType()).isNull();
-    assertThat(ourType.getActualTypeArguments()[0]).isSameInstanceAs(String.class);
-    assertThat(ourType.getRawType()).isSameInstanceAs(List.class);
-    assertThat(ourType).isEqualTo(parameterizedType);
-    assertThat(ourType.hashCode()).isEqualTo(parameterizedType.hashCode());
+    assertNull(ourType.getOwnerType());
+    assertEquals(String.class, ourType.getActualTypeArguments()[0]);
+    assertEquals(List.class, ourType.getRawType());
+    assertEquals(parameterizedType, ourType);
+    assertEquals(parameterizedType.hashCode(), ourType.hashCode());
   }
 
   @Test
-  public void testNotEquals() {
+  public void testNotEquals() throws Exception {
     Type differentParameterizedType = new TypeToken<List<Integer>>() {}.getType();
-    assertThat(differentParameterizedType.equals(ourType)).isFalse();
-    assertThat(ourType.equals(differentParameterizedType)).isFalse();
+    assertFalse(differentParameterizedType.equals(ourType));
+    assertFalse(ourType.equals(differentParameterizedType));
   }
 }

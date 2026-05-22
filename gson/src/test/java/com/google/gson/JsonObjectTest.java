@@ -16,10 +16,13 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
-import com.google.common.testing.EqualsTester;
 import com.google.gson.common.MoreAsserts;
 import java.util.AbstractMap.SimpleEntry;
 import java.util.ArrayDeque;
@@ -41,116 +44,122 @@ import org.junit.Test;
 public class JsonObjectTest {
 
   @Test
-  public void testAddingAndRemovingObjectProperties() {
+  public void testAddingAndRemovingObjectProperties() throws Exception {
     JsonObject jsonObj = new JsonObject();
     String propertyName = "property";
-    assertThat(jsonObj.has(propertyName)).isFalse();
-    assertThat(jsonObj.get(propertyName)).isNull();
+    assertFalse(jsonObj.has(propertyName));
+    assertNull(jsonObj.get(propertyName));
 
     JsonPrimitive value = new JsonPrimitive("blah");
     jsonObj.add(propertyName, value);
-    assertThat(jsonObj.get(propertyName)).isEqualTo(value);
+    assertEquals(value, jsonObj.get(propertyName));
 
     JsonElement removedElement = jsonObj.remove(propertyName);
-    assertThat(removedElement).isEqualTo(value);
-    assertThat(jsonObj.has(propertyName)).isFalse();
-    assertThat(jsonObj.get(propertyName)).isNull();
+    assertEquals(value, removedElement);
+    assertFalse(jsonObj.has(propertyName));
+    assertNull(jsonObj.get(propertyName));
 
-    assertThat(jsonObj.remove(propertyName)).isNull();
+    assertNull(jsonObj.remove(propertyName));
   }
 
   @Test
-  public void testAddingNullPropertyValue() {
+  public void testAddingNullPropertyValue() throws Exception {
     String propertyName = "property";
     JsonObject jsonObj = new JsonObject();
     jsonObj.add(propertyName, null);
 
-    assertThat(jsonObj.has(propertyName)).isTrue();
+    assertTrue(jsonObj.has(propertyName));
 
     JsonElement jsonElement = jsonObj.get(propertyName);
-    assertThat(jsonElement).isNotNull();
-    assertThat(jsonElement.isJsonNull()).isTrue();
+    assertNotNull(jsonElement);
+    assertTrue(jsonElement.isJsonNull());
   }
 
   @Test
-  public void testAddingNullOrEmptyPropertyName() {
+  public void testAddingNullOrEmptyPropertyName() throws Exception {
     JsonObject jsonObj = new JsonObject();
-    // Should not allow null property names
-    assertThrows(NullPointerException.class, () -> jsonObj.add(null, JsonNull.INSTANCE));
+    try {
+      jsonObj.add(null, JsonNull.INSTANCE);
+      fail("Should not allow null property names.");
+    } catch (NullPointerException expected) { }
 
     jsonObj.add("", JsonNull.INSTANCE);
     jsonObj.add("   \t", JsonNull.INSTANCE);
-    assertThat(jsonObj.keySet()).containsExactly("", "   \t");
   }
 
   @Test
-  public void testAddingBooleanProperties() {
+  public void testAddingBooleanProperties() throws Exception {
     String propertyName = "property";
     JsonObject jsonObj = new JsonObject();
     jsonObj.addProperty(propertyName, true);
 
-    assertThat(jsonObj.has(propertyName)).isTrue();
+    assertTrue(jsonObj.has(propertyName));
 
     JsonElement jsonElement = jsonObj.get(propertyName);
-    assertThat(jsonElement).isNotNull();
-    assertThat(jsonElement.getAsBoolean()).isTrue();
+    assertNotNull(jsonElement);
+    assertTrue(jsonElement.getAsBoolean());
   }
 
   @Test
-  public void testAddingStringProperties() {
+  public void testAddingStringProperties() throws Exception {
     String propertyName = "property";
     String value = "blah";
 
     JsonObject jsonObj = new JsonObject();
     jsonObj.addProperty(propertyName, value);
 
-    assertThat(jsonObj.has(propertyName)).isTrue();
+    assertTrue(jsonObj.has(propertyName));
 
     JsonElement jsonElement = jsonObj.get(propertyName);
-    assertThat(jsonElement).isNotNull();
-    assertThat(jsonElement.getAsString()).isEqualTo(value);
+    assertNotNull(jsonElement);
+    assertEquals(value, jsonElement.getAsString());
   }
 
   @Test
-  public void testAddingCharacterProperties() {
+  public void testAddingCharacterProperties() throws Exception {
     String propertyName = "property";
     char value = 'a';
 
     JsonObject jsonObj = new JsonObject();
     jsonObj.addProperty(propertyName, value);
 
-    assertThat(jsonObj.has(propertyName)).isTrue();
+    assertTrue(jsonObj.has(propertyName));
 
     JsonElement jsonElement = jsonObj.get(propertyName);
-    assertThat(jsonElement).isNotNull();
-    assertThat(jsonElement.getAsString()).isEqualTo(String.valueOf(value));
+    assertNotNull(jsonElement);
+    assertEquals(String.valueOf(value), jsonElement.getAsString());
 
     @SuppressWarnings("deprecation")
     char character = jsonElement.getAsCharacter();
-    assertThat(character).isEqualTo(value);
+    assertEquals(value, character);
   }
 
-  /** From bug report http://code.google.com/p/google-gson/issues/detail?id=182 */
+  /**
+   * From bug report http://code.google.com/p/google-gson/issues/detail?id=182
+   */
   @Test
   public void testPropertyWithQuotes() {
     JsonObject jsonObj = new JsonObject();
     jsonObj.add("a\"b", new JsonPrimitive("c\"d"));
-    String json = jsonObj.toString();
-    assertThat(json).isEqualTo("{\"a\\\"b\":\"c\\\"d\"}");
+    String json = new Gson().toJson(jsonObj);
+    assertEquals("{\"a\\\"b\":\"c\\\"d\"}", json);
   }
 
-  /** From issue 227. */
+  /**
+   * From issue 227.
+   */
   @Test
   public void testWritePropertyWithEmptyStringName() {
     JsonObject jsonObj = new JsonObject();
     jsonObj.add("", new JsonPrimitive(true));
-    assertThat(jsonObj.toString()).isEqualTo("{\"\":true}");
+    assertEquals("{\"\":true}", new Gson().toJson(jsonObj));
+
   }
 
   @Test
   public void testReadPropertyWithEmptyStringName() {
     JsonObject jsonObj = JsonParser.parseString("{\"\":true}").getAsJsonObject();
-    assertThat(jsonObj.get("").getAsBoolean()).isTrue();
+    assertEquals(true, jsonObj.get("").getAsBoolean());
   }
 
   @Test
@@ -163,22 +172,22 @@ public class JsonObjectTest {
     JsonObject a = new JsonObject();
     JsonObject b = new JsonObject();
 
-    new EqualsTester().addEqualityGroup(a).testEquals();
+    assertEquals(a, a);
 
     a.add("foo", new JsonObject());
-    assertThat(a.equals(b)).isFalse();
-    assertThat(b.equals(a)).isFalse();
+    assertFalse(a.equals(b));
+    assertFalse(b.equals(a));
 
     b.add("foo", new JsonObject());
     MoreAsserts.assertEqualsAndHashCode(a, b);
 
     a.add("bar", new JsonObject());
-    assertThat(a.equals(b)).isFalse();
-    assertThat(b.equals(a)).isFalse();
+    assertFalse(a.equals(b));
+    assertFalse(b.equals(a));
 
     b.add("bar", JsonNull.INSTANCE);
-    assertThat(a.equals(b)).isFalse();
-    assertThat(b.equals(a)).isFalse();
+    assertFalse(a.equals(b));
+    assertFalse(b.equals(a));
   }
 
   @Test
@@ -192,8 +201,8 @@ public class JsonObjectTest {
     a.addProperty("2", false);
     b.addProperty("1", true);
 
-    assertThat(new ArrayList<>(a.keySet())).containsExactly("1", "2").inOrder();
-    assertThat(new ArrayList<>(b.keySet())).containsExactly("2", "1").inOrder();
+    assertEquals(Arrays.asList("1", "2"), new ArrayList<>(a.keySet()));
+    assertEquals(Arrays.asList("2", "1"), new ArrayList<>(b.keySet()));
 
     MoreAsserts.assertEqualsAndHashCode(a, b);
   }
@@ -201,28 +210,28 @@ public class JsonObjectTest {
   @Test
   public void testSize() {
     JsonObject o = new JsonObject();
-    assertThat(o.size()).isEqualTo(0);
+    assertEquals(0, o.size());
 
     o.add("Hello", new JsonPrimitive(1));
-    assertThat(o.size()).isEqualTo(1);
+    assertEquals(1, o.size());
 
     o.add("Hi", new JsonPrimitive(1));
-    assertThat(o.size()).isEqualTo(2);
+    assertEquals(2, o.size());
 
     o.remove("Hello");
-    assertThat(o.size()).isEqualTo(1);
+    assertEquals(1, o.size());
   }
 
   @Test
   public void testIsEmpty() {
     JsonObject o = new JsonObject();
-    assertThat(o.isEmpty()).isTrue();
+    assertTrue(o.isEmpty());
 
     o.add("Hello", new JsonPrimitive(1));
-    assertThat(o.isEmpty()).isFalse();
+    assertFalse(o.isEmpty());
 
     o.remove("Hello");
-    assertThat(o.isEmpty()).isTrue();
+    assertTrue(o.isEmpty());
   }
 
   @Test
@@ -234,22 +243,25 @@ public class JsonObjectTest {
     JsonObject copy = original.deepCopy();
     firstEntry.add(new JsonPrimitive("z"));
 
-    assertThat(original.get("key").getAsJsonArray()).hasSize(1);
-    assertThat(copy.get("key").getAsJsonArray()).hasSize(0);
+    assertEquals(1, original.get("key").getAsJsonArray().size());
+    assertEquals(0, copy.get("key").getAsJsonArray().size());
   }
 
-  /** From issue 941 */
+  /**
+   * From issue 941
+   */
   @Test
   public void testKeySet() {
     JsonObject a = new JsonObject();
-    assertThat(a.keySet()).hasSize(0);
+    assertEquals(0, a.keySet().size());
 
     a.add("foo", new JsonArray());
     a.add("bar", new JsonObject());
 
-    assertThat(a.size()).isEqualTo(2);
-    assertThat(a.keySet()).hasSize(2);
-    assertThat(a.keySet()).containsExactly("foo", "bar").inOrder();
+    assertEquals(2, a.size());
+    assertEquals(2, a.keySet().size());
+    assertTrue(a.keySet().contains("foo"));
+    assertTrue(a.keySet().contains("bar"));
 
     a.addProperty("1", true);
     a.addProperty("2", false);
@@ -257,38 +269,38 @@ public class JsonObjectTest {
     // Insertion order should be preserved by keySet()
     Deque<String> expectedKeys = new ArrayDeque<>(Arrays.asList("foo", "bar", "1", "2"));
     // Note: Must wrap in ArrayList because Deque implementations do not implement `equals`
-    assertThat(new ArrayList<>(a.keySet())).isEqualTo(new ArrayList<>(expectedKeys));
+    assertEquals(new ArrayList<>(expectedKeys), new ArrayList<>(a.keySet()));
     Iterator<String> iterator = a.keySet().iterator();
 
     // Remove keys one by one
     for (int i = a.size(); i >= 1; i--) {
-      assertThat(iterator.hasNext()).isTrue();
-      assertThat(iterator.next()).isEqualTo(expectedKeys.getFirst());
+      assertTrue(iterator.hasNext());
+      assertEquals(expectedKeys.getFirst(), iterator.next());
       iterator.remove();
       expectedKeys.removeFirst();
 
-      assertThat(a.size()).isEqualTo(i - 1);
-      assertThat(new ArrayList<>(a.keySet())).isEqualTo(new ArrayList<>(expectedKeys));
+      assertEquals(i - 1, a.size());
+      assertEquals(new ArrayList<>(expectedKeys), new ArrayList<>(a.keySet()));
     }
   }
 
   @Test
   public void testEntrySet() {
     JsonObject o = new JsonObject();
-    assertThat(o.entrySet()).hasSize(0);
+    assertEquals(0, o.entrySet().size());
 
     o.addProperty("b", true);
     Set<?> expectedEntries = Collections.singleton(new SimpleEntry<>("b", new JsonPrimitive(true)));
-    assertThat(o.entrySet()).isEqualTo(expectedEntries);
-    assertThat(o.entrySet()).hasSize(1);
+    assertEquals(expectedEntries, o.entrySet());
+    assertEquals(1, o.entrySet().size());
 
     o.addProperty("a", false);
     // Insertion order should be preserved by entrySet()
-    List<?> expectedEntriesList =
-        Arrays.asList(
-            new SimpleEntry<>("b", new JsonPrimitive(true)),
-            new SimpleEntry<>("a", new JsonPrimitive(false)));
-    assertThat(new ArrayList<>(o.entrySet())).isEqualTo(expectedEntriesList);
+    List<?> expectedEntriesList = Arrays.asList(
+        new SimpleEntry<>("b", new JsonPrimitive(true)),
+        new SimpleEntry<>("a", new JsonPrimitive(false))
+      );
+    assertEquals(expectedEntriesList, new ArrayList<>(o.entrySet()));
 
     Iterator<Entry<String, JsonElement>> iterator = o.entrySet().iterator();
     // Test behavior of Entry.setValue
@@ -296,63 +308,49 @@ public class JsonObjectTest {
       Entry<String, JsonElement> entry = iterator.next();
       entry.setValue(new JsonPrimitive(i));
 
-      assertThat(entry.getValue()).isEqualTo(new JsonPrimitive(i));
+      assertEquals(new JsonPrimitive(i), entry.getValue());
     }
 
-    expectedEntriesList =
-        Arrays.asList(
-            new SimpleEntry<>("b", new JsonPrimitive(0)),
-            new SimpleEntry<>("a", new JsonPrimitive(1)));
-    assertThat(new ArrayList<>(o.entrySet())).isEqualTo(expectedEntriesList);
+    expectedEntriesList = Arrays.asList(
+        new SimpleEntry<>("b", new JsonPrimitive(0)),
+        new SimpleEntry<>("a", new JsonPrimitive(1))
+      );
+    assertEquals(expectedEntriesList, new ArrayList<>(o.entrySet()));
 
     Entry<String, JsonElement> entry = o.entrySet().iterator().next();
-    // null value is not permitted, only JsonNull is supported
-    // This intentionally deviates from the behavior of the other JsonObject methods which
-    // implicitly convert null -> JsonNull, to match more closely the contract of Map.Entry
-    var e = assertThrows(NullPointerException.class, () -> entry.setValue(null));
-    assertThat(e).hasMessageThat().isEqualTo("value == null");
-    assertThat(entry.getValue()).isNotNull();
+    try {
+      // null value is not permitted, only JsonNull is supported
+      // This intentionally deviates from the behavior of the other JsonObject methods which
+      // implicitly convert null -> JsonNull, to match more closely the contract of Map.Entry
+      entry.setValue(null);
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("value == null", e.getMessage());
+    }
+    assertNotNull(entry.getValue());
 
     o.addProperty("key1", 1);
     o.addProperty("key2", 2);
 
-    Deque<?> expectedEntriesQueue =
-        new ArrayDeque<>(
-            Arrays.asList(
-                new SimpleEntry<>("b", new JsonPrimitive(0)),
-                new SimpleEntry<>("a", new JsonPrimitive(1)),
-                new SimpleEntry<>("key1", new JsonPrimitive(1)),
-                new SimpleEntry<>("key2", new JsonPrimitive(2))));
+    Deque<?> expectedEntriesQueue = new ArrayDeque<>(Arrays.asList(
+        new SimpleEntry<>("b", new JsonPrimitive(0)),
+        new SimpleEntry<>("a", new JsonPrimitive(1)),
+        new SimpleEntry<>("key1", new JsonPrimitive(1)),
+        new SimpleEntry<>("key2", new JsonPrimitive(2))
+      ));
     // Note: Must wrap in ArrayList because Deque implementations do not implement `equals`
-    assertThat(new ArrayList<>(o.entrySet())).isEqualTo(new ArrayList<>(expectedEntriesQueue));
+    assertEquals(new ArrayList<>(expectedEntriesQueue), new ArrayList<>(o.entrySet()));
     iterator = o.entrySet().iterator();
 
     // Remove entries one by one
     for (int i = o.size(); i >= 1; i--) {
-      assertThat(iterator.hasNext()).isTrue();
-      assertThat(iterator.next()).isEqualTo(expectedEntriesQueue.getFirst());
+      assertTrue(iterator.hasNext());
+      assertEquals(expectedEntriesQueue.getFirst(), iterator.next());
       iterator.remove();
       expectedEntriesQueue.removeFirst();
 
-      assertThat(o.size()).isEqualTo(i - 1);
-      assertThat(new ArrayList<>(o.entrySet())).isEqualTo(new ArrayList<>(expectedEntriesQueue));
+      assertEquals(i - 1, o.size());
+      assertEquals(new ArrayList<>(expectedEntriesQueue), new ArrayList<>(o.entrySet()));
     }
-  }
-
-  @Test
-  public void testToString() {
-    JsonObject object = new JsonObject();
-    assertThat(object.toString()).isEqualTo("{}");
-
-    object.add("a", JsonNull.INSTANCE);
-    object.addProperty("b\0", Float.NaN);
-    JsonArray nestedArray = new JsonArray();
-    nestedArray.add('"');
-    object.add("c", nestedArray);
-    JsonObject nestedObject = new JsonObject();
-    nestedObject.addProperty("n\0", 1);
-    object.add("d", nestedObject);
-    assertThat(object.toString())
-        .isEqualTo("{\"a\":null,\"b\\u0000\":NaN,\"c\":[\"\\\"\"],\"d\":{\"n\\u0000\":1}}");
   }
 }

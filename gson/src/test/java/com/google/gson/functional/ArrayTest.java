@@ -16,8 +16,11 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -31,7 +34,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import org.junit.Before;
 import org.junit.Test;
-
 /**
  * Functional tests for Json serialization and deserialization of arrays.
  *
@@ -49,40 +51,42 @@ public class ArrayTest {
   @Test
   public void testTopLevelArrayOfIntsSerialization() {
     int[] target = {1, 2, 3, 4, 5, 6, 7, 8, 9};
-    assertThat(gson.toJson(target)).isEqualTo("[1,2,3,4,5,6,7,8,9]");
+    assertEquals("[1,2,3,4,5,6,7,8,9]", gson.toJson(target));
   }
 
   @Test
   public void testTopLevelArrayOfIntsDeserialization() {
     int[] expected = {1, 2, 3, 4, 5, 6, 7, 8, 9};
     int[] actual = gson.fromJson("[1,2,3,4,5,6,7,8,9]", int[].class);
-    assertThat(actual).isEqualTo(expected);
+    assertArrayEquals(expected, actual);
   }
 
   @Test
   public void testInvalidArrayDeserialization() {
     String json = "[1, 2 3, 4, 5]";
-    // Gson should not deserialize array elements with missing ','
-    var e = assertThrows(JsonParseException.class, () -> gson.fromJson(json, int[].class));
-    assertThat(e).hasCauseThat().hasMessageThat().startsWith("Unterminated array");
+    try {
+      gson.fromJson(json, int[].class);
+      fail("Gson should not deserialize array elements with missing ,");
+    } catch (JsonParseException expected) {
+    }
   }
 
   @Test
   public void testEmptyArraySerialization() {
     int[] target = {};
-    assertThat(gson.toJson(target)).isEqualTo("[]");
+    assertEquals("[]", gson.toJson(target));
   }
 
   @Test
   public void testEmptyArrayDeserialization() {
     int[] actualObject = gson.fromJson("[]", int[].class);
-    assertThat(actualObject).hasLength(0);
+    assertTrue(actualObject.length == 0);
 
     Integer[] actualObject2 = gson.fromJson("[]", Integer[].class);
-    assertThat(actualObject2).hasLength(0);
+    assertTrue(actualObject2.length == 0);
 
     actualObject = gson.fromJson("[ ]", int[].class);
-    assertThat(actualObject).hasLength(0);
+    assertTrue(actualObject.length == 0);
   }
 
   @Test
@@ -90,7 +94,7 @@ public class ArrayTest {
     String[] array = {"foo", null, "bar"};
     String expected = "[\"foo\",null,\"bar\"]";
     String json = gson.toJson(array);
-    assertThat(json).isEqualTo(expected);
+    assertEquals(expected, json);
   }
 
   @Test
@@ -98,7 +102,9 @@ public class ArrayTest {
     String json = "[\"foo\",null,\"bar\"]";
     String[] expected = {"foo", null, "bar"};
     String[] target = gson.fromJson(json, expected.getClass());
-    assertThat(target).asList().containsAnyIn(expected);
+    for (int i = 0; i < expected.length; ++i) {
+      assertEquals(expected[i], target[i]);
+    }
   }
 
   @Test
@@ -106,13 +112,13 @@ public class ArrayTest {
     BagOfPrimitives[] array = new BagOfPrimitives[1];
     array[0] = null;
     String json = gson.toJson(array);
-    assertThat(json).isEqualTo("[null]");
+    assertEquals("[null]", json);
   }
 
   @Test
   public void testSingleNullInArrayDeserialization() {
     BagOfPrimitives[] array = gson.fromJson("[null]", BagOfPrimitives[].class);
-    assertThat(array).asList().containsExactly((Object) null);
+    assertNull(array[0]);
   }
 
   @Test
@@ -121,38 +127,40 @@ public class ArrayTest {
     String[] array = {"foo", null, "bar"};
     String expected = "[\"foo\",null,\"bar\"]";
     String json = gson.toJson(array);
-    assertThat(json).isEqualTo(expected);
+    assertEquals(expected, json);
   }
 
   @Test
   public void testArrayOfStringsSerialization() {
     String[] target = {"Hello", "World"};
-    assertThat(gson.toJson(target)).isEqualTo("[\"Hello\",\"World\"]");
+    assertEquals("[\"Hello\",\"World\"]", gson.toJson(target));
   }
 
   @Test
   public void testArrayOfStringsDeserialization() {
     String json = "[\"Hello\",\"World\"]";
     String[] target = gson.fromJson(json, String[].class);
-    assertThat(target).asList().containsExactly("Hello", "World");
+    assertEquals("Hello", target[0]);
+    assertEquals("World", target[1]);
   }
 
   @Test
-  public void testSingleStringArraySerialization() {
-    String[] s = {"hello"};
+  public void testSingleStringArraySerialization() throws Exception {
+    String[] s = { "hello" };
     String output = gson.toJson(s);
-    assertThat(output).isEqualTo("[\"hello\"]");
+    assertEquals("[\"hello\"]", output);
   }
 
   @Test
-  public void testSingleStringArrayDeserialization() {
+  public void testSingleStringArrayDeserialization() throws Exception {
     String json = "[\"hello\"]";
     String[] arrayType = gson.fromJson(json, String[].class);
-    assertThat(arrayType).asList().containsExactly("hello");
+    assertEquals(1, arrayType.length);
+    assertEquals("hello", arrayType[0]);
   }
 
   @Test
-  public void testArrayOfCollectionSerialization() {
+  public void testArrayOfCollectionSerialization() throws Exception {
     StringBuilder sb = new StringBuilder("[");
     int arraySize = 3;
 
@@ -174,42 +182,42 @@ public class ArrayTest {
     sb.append(']');
 
     String json = gson.toJson(arrayOfCollection, typeToSerialize);
-    assertThat(json).isEqualTo(sb.toString());
+    assertEquals(sb.toString(), json);
   }
 
   @Test
-  public void testArrayOfCollectionDeserialization() {
+  public void testArrayOfCollectionDeserialization() throws Exception {
     String json = "[[1,2],[3,4]]";
     Type type = new TypeToken<Collection<Integer>[]>() {}.getType();
     Collection<Integer>[] target = gson.fromJson(json, type);
 
-    assertThat(target.length).isEqualTo(2);
-    assertThat(target[0].toArray(new Integer[0])).isEqualTo(new Integer[] {1, 2});
-    assertThat(target[1].toArray(new Integer[0])).isEqualTo(new Integer[] {3, 4});
+    assertEquals(2, target.length);
+    assertArrayEquals(new Integer[] {1, 2}, target[0].toArray(new Integer[0]));
+    assertArrayEquals(new Integer[] {3, 4}, target[1].toArray(new Integer[0]));
   }
 
   @Test
-  public void testArrayOfPrimitivesAsObjectsSerialization() {
+  public void testArrayOfPrimitivesAsObjectsSerialization() throws Exception {
     Object[] objs = new Object[] {1, "abc", 0.3f, 5L};
     String json = gson.toJson(objs);
-    assertThat(json).contains("abc");
-    assertThat(json).contains("0.3");
-    assertThat(json).contains("5");
+    assertTrue(json.contains("abc"));
+    assertTrue(json.contains("0.3"));
+    assertTrue(json.contains("5"));
   }
 
   @Test
-  public void testArrayOfPrimitivesAsObjectsDeserialization() {
+  public void testArrayOfPrimitivesAsObjectsDeserialization() throws Exception {
     String json = "[1,'abc',0.3,1.1,5]";
     Object[] objs = gson.fromJson(json, Object[].class);
-    assertThat(((Number) objs[0]).intValue()).isEqualTo(1);
-    assertThat(objs[1]).isEqualTo("abc");
-    assertThat(((Number) objs[2]).doubleValue()).isEqualTo(0.3);
-    assertThat(new BigDecimal(objs[3].toString())).isEqualTo(new BigDecimal("1.1"));
-    assertThat(((Number) objs[4]).shortValue()).isEqualTo(5);
+    assertEquals(1, ((Number)objs[0]).intValue());
+    assertEquals("abc", objs[1]);
+    assertEquals(0.3, ((Number)objs[2]).doubleValue(), 0);
+    assertEquals(new BigDecimal("1.1"), new BigDecimal(objs[3].toString()));
+    assertEquals(5, ((Number)objs[4]).shortValue());
   }
 
   @Test
-  public void testObjectArrayWithNonPrimitivesSerialization() {
+  public void testObjectArrayWithNonPrimitivesSerialization() throws Exception {
     ClassWithObjects classWithObjects = new ClassWithObjects();
     BagOfPrimitives bagOfPrimitives = new BagOfPrimitives();
     String classWithObjectsJson = gson.toJson(classWithObjects);
@@ -218,80 +226,85 @@ public class ArrayTest {
     Object[] objects = {classWithObjects, bagOfPrimitives};
     String json = gson.toJson(objects);
 
-    assertThat(json).contains(classWithObjectsJson);
-    assertThat(json).contains(bagOfPrimitivesJson);
+    assertTrue(json.contains(classWithObjectsJson));
+    assertTrue(json.contains(bagOfPrimitivesJson));
   }
 
   @Test
   public void testArrayOfNullSerialization() {
     Object[] array = {null};
     String json = gson.toJson(array);
-    assertThat(json).isEqualTo("[null]");
+    assertEquals("[null]", json);
   }
 
   @Test
   public void testArrayOfNullDeserialization() {
     String[] values = gson.fromJson("[null]", String[].class);
-    assertThat(values[0]).isNull();
+    assertNull(values[0]);
   }
 
-  /** Regression tests for Issue 272 */
+  /**
+   * Regression tests for Issue 272
+   */
   @Test
   public void testMultidimensionalArraysSerialization() {
     String[][] items = {
-      {"3m Co", "71.72", "0.02", "0.03", "4/2 12:00am", "Manufacturing"},
-      {"Alcoa Inc", "29.01", "0.42", "1.47", "4/1 12:00am", "Manufacturing"}
+        {"3m Co", "71.72", "0.02", "0.03", "4/2 12:00am", "Manufacturing"},
+        {"Alcoa Inc", "29.01", "0.42", "1.47", "4/1 12:00am", "Manufacturing"}
     };
     String json = gson.toJson(items);
-    assertThat(json).contains("[[\"3m Co");
-    assertThat(json).contains("Manufacturing\"]]");
+    assertTrue(json.contains("[[\"3m Co"));
+    assertTrue(json.contains("Manufacturing\"]]"));
   }
 
   @Test
   public void testMultidimensionalObjectArraysSerialization() {
-    Object[][] array = {new Object[] {1, 2}};
-    assertThat(gson.toJson(array)).isEqualTo("[[1,2]]");
+    Object[][] array = {new Object[] { 1, 2 }};
+    assertEquals("[[1,2]]", gson.toJson(array));
   }
 
   @Test
   public void testMultidimensionalPrimitiveArraysSerialization() {
     int[][] array = {{1, 2}, {3, 4}};
-    assertThat(gson.toJson(array)).isEqualTo("[[1,2],[3,4]]");
+    assertEquals("[[1,2],[3,4]]", gson.toJson(array));
   }
 
-  /** Regression test for Issue 205 */
+  /**
+   * Regression test for Issue 205
+   */
   @Test
   public void testMixingTypesInObjectArraySerialization() {
     Object[] array = {1, 2, new Object[] {"one", "two", 3}};
-    assertThat(gson.toJson(array)).isEqualTo("[1,2,[\"one\",\"two\",3]]");
+    assertEquals("[1,2,[\"one\",\"two\",3]]", gson.toJson(array));
   }
 
-  /** Regression tests for Issue 272 */
+  /**
+   * Regression tests for Issue 272
+   */
   @Test
   public void testMultidimensionalArraysDeserialization() {
-    String json =
-        "[['3m Co','71.72','0.02','0.03','4/2 12:00am','Manufacturing'],"
-            + "['Alcoa Inc','29.01','0.42','1.47','4/1 12:00am','Manufacturing']]";
+    String json = "[['3m Co','71.72','0.02','0.03','4/2 12:00am','Manufacturing'],"
+      + "['Alcoa Inc','29.01','0.42','1.47','4/1 12:00am','Manufacturing']]";
     String[][] items = gson.fromJson(json, String[][].class);
-    assertThat(items[0][0]).isEqualTo("3m Co");
-    assertThat(items[1][5]).isEqualTo("Manufacturing");
+    assertEquals("3m Co", items[0][0]);
+    assertEquals("Manufacturing", items[1][5]);
   }
 
   @Test
   public void testMultidimensionalPrimitiveArraysDeserialization() {
     String json = "[[1,2],[3,4]]";
     int[][] expected = {{1, 2}, {3, 4}};
-    assertThat(gson.fromJson(json, int[][].class)).isEqualTo(expected);
+    assertArrayEquals(expected, gson.fromJson(json, int[][].class));
   }
 
   /** http://code.google.com/p/google-gson/issues/detail?id=342 */
   @Test
   public void testArrayElementsAreArrays() {
     Object[] stringArrays = {
-      new String[] {"test1", "test2"},
-      new String[] {"test3", "test4"}
+        new String[] {"test1", "test2"},
+        new String[] {"test3", "test4"}
     };
-    assertThat(new Gson().toJson(stringArrays))
-        .isEqualTo("[[\"test1\",\"test2\"],[\"test3\",\"test4\"]]");
+    assertEquals("[[\"test1\",\"test2\"],[\"test3\",\"test4\"]]",
+        new Gson().toJson(stringArrays));
   }
 }

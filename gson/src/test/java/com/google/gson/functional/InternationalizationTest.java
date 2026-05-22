@@ -16,7 +16,7 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.Gson;
 import org.junit.Before;
@@ -36,48 +36,48 @@ public class InternationalizationTest {
   }
 
   @Test
-  public void testStringsWithUnicodeChineseCharactersSerialization() {
+  public void testStringsWithUnicodeChineseCharactersSerialization() throws Exception {
     String target = "\u597d\u597d\u597d";
     String json = gson.toJson(target);
     String expected = '"' + target + '"';
-    assertThat(json).isEqualTo(expected);
+    assertEquals(expected, json);
   }
 
   @Test
-  public void testStringsWithUnicodeChineseCharactersDeserialization() {
+  public void testStringsWithUnicodeChineseCharactersDeserialization() throws Exception {
     String expected = "\u597d\u597d\u597d";
     String json = '"' + expected + '"';
     String actual = gson.fromJson(json, String.class);
-    assertThat(actual).isEqualTo(expected);
+    assertEquals(expected, actual);
   }
 
   @Test
-  public void testStringsWithUnicodeChineseCharactersEscapedDeserialization() {
+  public void testStringsWithUnicodeChineseCharactersEscapedDeserialization() throws Exception {
     String actual = gson.fromJson("'\\u597d\\u597d\\u597d'", String.class);
-    assertThat(actual).isEqualTo("\u597d\u597d\u597d");
+    assertEquals("\u597d\u597d\u597d", actual);
   }
 
   @Test
-  public void testSupplementaryUnicodeSerialization() {
+  public void testSupplementaryUnicodeSerialization() throws Exception {
     // Supplementary code point U+1F60A
     String supplementaryCodePoint = new String(new int[] {0x1F60A}, 0, 1);
     String json = gson.toJson(supplementaryCodePoint);
-    assertThat(json).isEqualTo('"' + supplementaryCodePoint + '"');
+    assertEquals('"' + supplementaryCodePoint + '"', json);
   }
 
   @Test
-  public void testSupplementaryUnicodeDeserialization() {
+  public void testSupplementaryUnicodeDeserialization() throws Exception {
     // Supplementary code point U+1F60A
     String supplementaryCodePoint = new String(new int[] {0x1F60A}, 0, 1);
     String actual = gson.fromJson('"' + supplementaryCodePoint + '"', String.class);
-    assertThat(actual).isEqualTo(supplementaryCodePoint);
+    assertEquals(supplementaryCodePoint, actual);
   }
 
   @Test
-  public void testSupplementaryUnicodeEscapedDeserialization() {
+  public void testSupplementaryUnicodeEscapedDeserialization() throws Exception {
     // Supplementary code point U+1F60A
     String supplementaryCodePoint = new String(new int[] {0x1F60A}, 0, 1);
     String actual = gson.fromJson("\"\\uD83D\\uDE0A\"", String.class);
-    assertThat(actual).isEqualTo(supplementaryCodePoint);
+    assertEquals(supplementaryCodePoint, actual);
   }
 }

@@ -18,12 +18,12 @@ package com.google.gson;
 
 import com.google.gson.internal.Primitives;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * Handles type conversion from some object to some primitive (or primitive wrapper instance).
- *
- * <p>Used by {@link ParameterizedTypeFixtures.MyParameterizedTypeAdapter}.
+ * Handles type conversion from some object to some primitive (or primitive
+ * wrapper instance).
  *
  * @author Joel Leitch
  */
@@ -44,7 +44,13 @@ final class PrimitiveTypeAdapter {
       try {
         Constructor<?> constructor = aClass.getConstructor(String.class);
         return (T) constructor.newInstance(from.toString());
-      } catch (ReflectiveOperationException e) {
+      } catch (NoSuchMethodException e) {
+        throw new JsonParseException(e);
+      } catch (IllegalAccessException e) {
+        throw new JsonParseException(e);
+      } catch (InvocationTargetException e) {
+        throw new JsonParseException(e);
+      } catch (InstantiationException e) {
         throw new JsonParseException(e);
       }
     } else if (Enum.class.isAssignableFrom(to)) {
@@ -53,7 +59,11 @@ final class PrimitiveTypeAdapter {
       try {
         Method valuesMethod = to.getMethod("valueOf", String.class);
         return (T) valuesMethod.invoke(null, from.toString());
-      } catch (ReflectiveOperationException e) {
+      } catch (NoSuchMethodException e) {
+        throw new RuntimeException(e);
+      } catch (IllegalAccessException e) {
+        throw new RuntimeException(e);
+      } catch (InvocationTargetException e) {
         throw new RuntimeException(e);
       }
     } else {

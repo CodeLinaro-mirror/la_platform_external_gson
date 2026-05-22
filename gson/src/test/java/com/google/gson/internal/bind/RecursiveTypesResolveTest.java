@@ -16,68 +16,76 @@
 
 package com.google.gson.internal.bind;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
-import com.google.gson.internal.GsonTypes;
+import com.google.gson.internal.$Gson$Types;
 import org.junit.Test;
 
 /**
- * Test fixes for infinite recursion on {@link GsonTypes#resolve(java.lang.reflect.Type, Class,
- * java.lang.reflect.Type)}, described at <a href="https://github.com/google/gson/issues/440">Issue
- * #440</a> and similar issues.
- *
- * <p>These tests originally caused {@link StackOverflowError} because of infinite recursion on
- * attempts to resolve generics on types, with intermediate types like {@code Foo2<? extends ? super
- * ? extends ... ? extends A>}
+ * Test fixes for infinite recursion on {@link $Gson$Types#resolve(java.lang.reflect.Type, Class,
+ * java.lang.reflect.Type)}, described at <a href="https://github.com/google/gson/issues/440">Issue #440</a>
+ * and similar issues.
+ * <p>
+ * These tests originally caused {@link StackOverflowError} because of infinite recursion on attempts to
+ * resolve generics on types, with an intermediate types like 'Foo2&lt;? extends ? super ? extends ... ? extends A&gt;'
  */
 public class RecursiveTypesResolveTest {
 
   @SuppressWarnings("unused")
   private static class Foo1<A> {
-    Foo2<? extends A> foo2;
+    public Foo2<? extends A> foo2;
   }
-
   @SuppressWarnings("unused")
   private static class Foo2<B> {
-    Foo1<? super B> foo1;
+    public Foo1<? super B> foo1;
   }
 
-  /** Test simplest case of recursion. */
+  /**
+   * Test simplest case of recursion.
+   */
+
   @Test
   public void testRecursiveResolveSimple() {
     @SuppressWarnings("rawtypes")
     TypeAdapter<Foo1> adapter = new Gson().getAdapter(Foo1.class);
-    assertThat(adapter).isNotNull();
+    assertNotNull(adapter);
   }
 
-  /** Tests below check the behavior of the methods changed for the fix. */
+  /**
+   * Tests belows check the behaviour of the methods changed for the fix.
+   */
+
   @Test
   public void testDoubleSupertype() {
-    assertThat(GsonTypes.supertypeOf(GsonTypes.supertypeOf(Number.class)))
-        .isEqualTo(GsonTypes.supertypeOf(Number.class));
+    assertEquals($Gson$Types.supertypeOf(Number.class),
+            $Gson$Types.supertypeOf($Gson$Types.supertypeOf(Number.class)));
   }
 
   @Test
   public void testDoubleSubtype() {
-    assertThat(GsonTypes.subtypeOf(GsonTypes.subtypeOf(Number.class)))
-        .isEqualTo(GsonTypes.subtypeOf(Number.class));
+    assertEquals($Gson$Types.subtypeOf(Number.class),
+            $Gson$Types.subtypeOf($Gson$Types.subtypeOf(Number.class)));
   }
 
   @Test
   public void testSuperSubtype() {
-    assertThat(GsonTypes.supertypeOf(GsonTypes.subtypeOf(Number.class)))
-        .isEqualTo(GsonTypes.subtypeOf(Object.class));
+    assertEquals($Gson$Types.subtypeOf(Object.class),
+            $Gson$Types.supertypeOf($Gson$Types.subtypeOf(Number.class)));
   }
 
   @Test
   public void testSubSupertype() {
-    assertThat(GsonTypes.subtypeOf(GsonTypes.supertypeOf(Number.class)))
-        .isEqualTo(GsonTypes.subtypeOf(Object.class));
+    assertEquals($Gson$Types.subtypeOf(Object.class),
+            $Gson$Types.subtypeOf($Gson$Types.supertypeOf(Number.class)));
   }
 
-  /** Tests for recursion while resolving type variables. */
+  /**
+   * Tests for recursion while resolving type variables.
+   */
+
   @SuppressWarnings("unused")
   private static class TestType<X> {
     TestType<? super X> superType;
@@ -89,16 +97,16 @@ public class RecursiveTypesResolveTest {
   }
 
   @Test
-  public void testRecursiveTypeVariablesResolve1() {
+  public void testRecursiveTypeVariablesResolve1() throws Exception {
     @SuppressWarnings("rawtypes")
     TypeAdapter<TestType> adapter = new Gson().getAdapter(TestType.class);
-    assertThat(adapter).isNotNull();
+    assertNotNull(adapter);
   }
 
   @Test
-  public void testRecursiveTypeVariablesResolve12() {
+  public void testRecursiveTypeVariablesResolve12() throws Exception {
     @SuppressWarnings("rawtypes")
     TypeAdapter<TestType2> adapter = new Gson().getAdapter(TestType2.class);
-    assertThat(adapter).isNotNull();
+    assertNotNull(adapter);
   }
 }

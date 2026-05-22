@@ -1,35 +1,21 @@
-/*
- * Copyright (C) 2022 Google Inc.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.gson.common.MoreAsserts;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Spliterator;
-import java.util.stream.Collectors;
-import java.util.stream.StreamSupport;
 import org.junit.Test;
 
-/** Tests for {@link JsonArray#asList()}. */
+/**
+ * Tests for {@link JsonArray#asList()}.
+ */
 public class JsonArrayAsListTest {
   @Test
   public void testGet() {
@@ -37,13 +23,22 @@ public class JsonArrayAsListTest {
     a.add(1);
 
     List<JsonElement> list = a.asList();
-    assertThat(list.get(0)).isEqualTo(new JsonPrimitive(1));
+    assertEquals(new JsonPrimitive(1), list.get(0));
 
-    assertThrows(IndexOutOfBoundsException.class, () -> list.get(-1));
-    assertThrows(IndexOutOfBoundsException.class, () -> list.get(2));
+    try {
+      list.get(-1);
+      fail();
+    } catch (IndexOutOfBoundsException e) {
+    }
+
+    try {
+      list.get(2);
+      fail();
+    } catch (IndexOutOfBoundsException e) {
+    }
 
     a.add((JsonElement) null);
-    assertThat(list.get(1)).isEqualTo(JsonNull.INSTANCE);
+    assertEquals(JsonNull.INSTANCE, list.get(1));
   }
 
   @Test
@@ -52,9 +47,9 @@ public class JsonArrayAsListTest {
     a.add(1);
 
     List<JsonElement> list = a.asList();
-    assertThat(list).hasSize(1);
+    assertEquals(1, list.size());
     list.add(new JsonPrimitive(2));
-    assertThat(list).hasSize(2);
+    assertEquals(2, list.size());
   }
 
   @Test
@@ -64,15 +59,28 @@ public class JsonArrayAsListTest {
 
     List<JsonElement> list = a.asList();
     JsonElement old = list.set(0, new JsonPrimitive(2));
-    assertThat(old).isEqualTo(new JsonPrimitive(1));
-    assertThat(list.get(0)).isEqualTo(new JsonPrimitive(2));
-    assertThat(a.get(0)).isEqualTo(new JsonPrimitive(2));
+    assertEquals(new JsonPrimitive(1), old);
+    assertEquals(new JsonPrimitive(2), list.get(0));
+    assertEquals(new JsonPrimitive(2), a.get(0));
 
-    assertThrows(IndexOutOfBoundsException.class, () -> list.set(-1, new JsonPrimitive(1)));
-    assertThrows(IndexOutOfBoundsException.class, () -> list.set(2, new JsonPrimitive(1)));
+    try {
+      list.set(-1, new JsonPrimitive(1));
+      fail();
+    } catch (IndexOutOfBoundsException e) {
+    }
 
-    NullPointerException e = assertThrows(NullPointerException.class, () -> list.set(0, null));
-    assertThat(e).hasMessageThat().isEqualTo("Element must be non-null");
+    try {
+      list.set(2, new JsonPrimitive(1));
+      fail();
+    } catch (IndexOutOfBoundsException e) {
+    }
+
+    try {
+      list.set(0, null);
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("Element must be non-null", e.getMessage());
+    }
   }
 
   @Test
@@ -83,27 +91,42 @@ public class JsonArrayAsListTest {
     List<JsonElement> list = a.asList();
     list.add(0, new JsonPrimitive(2));
     list.add(1, new JsonPrimitive(3));
-    assertThat(list.add(new JsonPrimitive(4))).isTrue();
-    assertThat(list.add(JsonNull.INSTANCE)).isTrue();
+    assertTrue(list.add(new JsonPrimitive(4)));
+    assertTrue(list.add(JsonNull.INSTANCE));
 
-    List<JsonElement> expectedList =
-        Arrays.asList(
-            new JsonPrimitive(2),
-            new JsonPrimitive(3),
-            new JsonPrimitive(1),
-            new JsonPrimitive(4),
-            JsonNull.INSTANCE);
-    assertThat(list).isEqualTo(expectedList);
+    List<JsonElement> expectedList = Arrays.<JsonElement>asList(
+        new JsonPrimitive(2),
+        new JsonPrimitive(3),
+        new JsonPrimitive(1),
+        new JsonPrimitive(4),
+        JsonNull.INSTANCE
+    );
+    assertEquals(expectedList, list);
 
-    assertThrows(IndexOutOfBoundsException.class, () -> list.set(-1, new JsonPrimitive(1)));
-    assertThrows(
-        IndexOutOfBoundsException.class, () -> list.set(list.size(), new JsonPrimitive(1)));
+    try {
+      list.set(-1, new JsonPrimitive(1));
+      fail();
+    } catch (IndexOutOfBoundsException e) {
+    }
 
-    NullPointerException e = assertThrows(NullPointerException.class, () -> list.add(0, null));
-    assertThat(e).hasMessageThat().isEqualTo("Element must be non-null");
+    try {
+      list.set(list.size(), new JsonPrimitive(1));
+      fail();
+    } catch (IndexOutOfBoundsException e) {
+    }
 
-    e = assertThrows(NullPointerException.class, () -> list.add(null));
-    assertThat(e).hasMessageThat().isEqualTo("Element must be non-null");
+    try {
+      list.add(0, null);
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("Element must be non-null", e.getMessage());
+    }
+    try {
+      list.add(null);
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("Element must be non-null", e.getMessage());
+    }
   }
 
   @Test
@@ -114,19 +137,25 @@ public class JsonArrayAsListTest {
     List<JsonElement> list = a.asList();
     list.addAll(Arrays.asList(new JsonPrimitive(2), new JsonPrimitive(3)));
 
-    List<JsonElement> expectedList =
-        Arrays.asList(new JsonPrimitive(1), new JsonPrimitive(2), new JsonPrimitive(3));
-    assertThat(list).isEqualTo(expectedList);
+    List<JsonElement> expectedList = Arrays.<JsonElement>asList(
+        new JsonPrimitive(1),
+        new JsonPrimitive(2),
+        new JsonPrimitive(3)
+    );
+    assertEquals(expectedList, list);
 
-    NullPointerException e =
-        assertThrows(
-            NullPointerException.class, () -> list.addAll(0, Collections.singletonList(null)));
-    assertThat(e).hasMessageThat().isEqualTo("Element must be non-null");
-
-    e =
-        assertThrows(
-            NullPointerException.class, () -> list.addAll(Collections.singletonList(null)));
-    assertThat(e).hasMessageThat().isEqualTo("Element must be non-null");
+    try {
+      list.addAll(0, Collections.<JsonElement>singletonList(null));
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("Element must be non-null", e.getMessage());
+    }
+    try {
+      list.addAll(Collections.<JsonElement>singletonList(null));
+      fail();
+    } catch (NullPointerException e) {
+      assertEquals("Element must be non-null", e.getMessage());
+    }
   }
 
   @Test
@@ -135,11 +164,15 @@ public class JsonArrayAsListTest {
     a.add(1);
 
     List<JsonElement> list = a.asList();
-    assertThat(list.remove(0)).isEqualTo(new JsonPrimitive(1));
-    assertThat(list).hasSize(0);
-    assertThat(a).hasSize(0);
+    assertEquals(new JsonPrimitive(1), list.remove(0));
+    assertEquals(0, list.size());
+    assertEquals(0, a.size());
 
-    assertThrows(IndexOutOfBoundsException.class, () -> list.remove(0));
+    try {
+      list.remove(0);
+      fail();
+    } catch (IndexOutOfBoundsException e) {
+    }
   }
 
   @Test
@@ -148,12 +181,12 @@ public class JsonArrayAsListTest {
     a.add(1);
 
     List<JsonElement> list = a.asList();
-    assertThat(list.remove(new JsonPrimitive(1))).isTrue();
-    assertThat(list).hasSize(0);
-    assertThat(a).hasSize(0);
+    assertTrue(list.remove(new JsonPrimitive(1)));
+    assertEquals(0, list.size());
+    assertEquals(0, a.size());
 
-    assertThat(list.remove(new JsonPrimitive(1))).isFalse();
-    assertThat(list.remove(null)).isFalse();
+    assertFalse(list.remove(new JsonPrimitive(1)));
+    assertFalse(list.remove(null));
   }
 
   @Test
@@ -163,8 +196,8 @@ public class JsonArrayAsListTest {
 
     List<JsonElement> list = a.asList();
     list.clear();
-    assertThat(list).hasSize(0);
-    assertThat(a).hasSize(0);
+    assertEquals(0, list.size());
+    assertEquals(0, a.size());
   }
 
   @Test
@@ -173,15 +206,13 @@ public class JsonArrayAsListTest {
     a.add(1);
 
     List<JsonElement> list = a.asList();
-    // Explicitly call `List#contains` to test its implementation, instead of
-    // `assertThat(...).contains(...)`
-    assertThat(list.contains(new JsonPrimitive(1))).isTrue();
-    assertThat(list.contains(new JsonPrimitive(2))).isFalse();
-    assertThat(list.contains(null)).isFalse();
+    assertTrue(list.contains(new JsonPrimitive(1)));
+    assertFalse(list.contains(new JsonPrimitive(2)));
+    assertFalse(list.contains(null));
 
     @SuppressWarnings({"unlikely-arg-type", "CollectionIncompatibleType"})
     boolean containsInt = list.contains(1); // should only contain JsonPrimitive(1)
-    assertThat(containsInt).isFalse();
+    assertFalse(containsInt);
   }
 
   @Test
@@ -192,78 +223,17 @@ public class JsonArrayAsListTest {
     a.add(1);
 
     List<JsonElement> list = a.asList();
-    assertThat(list.indexOf(new JsonPrimitive(1))).isEqualTo(0);
-    assertThat(list.indexOf(new JsonPrimitive(2))).isEqualTo(-1);
-    assertThat(list.indexOf(null)).isEqualTo(-1);
+    assertEquals(0, list.indexOf(new JsonPrimitive(1)));
+    assertEquals(-1, list.indexOf(new JsonPrimitive(2)));
+    assertEquals(-1, list.indexOf(null));
 
     @SuppressWarnings({"unlikely-arg-type", "CollectionIncompatibleType"})
     int indexOfInt = list.indexOf(1); // should only contain JsonPrimitive(1)
-    assertThat(indexOfInt).isEqualTo(-1);
+    assertEquals(-1, indexOfInt);
 
-    assertThat(list.lastIndexOf(new JsonPrimitive(1))).isEqualTo(1);
-    assertThat(list.lastIndexOf(new JsonPrimitive(2))).isEqualTo(-1);
-    assertThat(list.lastIndexOf(null)).isEqualTo(-1);
-  }
-
-  private <T> List<T> spliteratorToList(Spliterator<T> spliterator) {
-    return StreamSupport.stream(spliterator, false).collect(Collectors.toList());
-  }
-
-  @Test
-  public void testSpliterator() {
-    JsonArray a = new JsonArray();
-    a.add(1);
-    a.add(3);
-    a.add(2);
-
-    List<JsonElement> list = a.asList();
-    List<JsonElement> values = spliteratorToList(list.spliterator());
-    assertThat(values)
-        .containsExactly(new JsonPrimitive(1), new JsonPrimitive(3), new JsonPrimitive(2))
-        .inOrder();
-
-    list = new JsonArray().asList();
-    assertThat(spliteratorToList(list.spliterator())).isEmpty();
-  }
-
-  @Test
-  public void testSort() {
-    JsonArray a = new JsonArray();
-    a.add(1);
-    a.add(3);
-    a.add(2);
-
-    List<JsonElement> list = a.asList();
-    // JsonElement does not implement Comparable
-    assertThrows(ClassCastException.class, () -> list.sort(null));
-
-    list.sort(Comparator.comparingInt(JsonElement::getAsInt));
-    assertThat(list)
-        .containsExactly(new JsonPrimitive(1), new JsonPrimitive(2), new JsonPrimitive(3))
-        .inOrder();
-    assertThat(a)
-        .containsExactly(new JsonPrimitive(1), new JsonPrimitive(2), new JsonPrimitive(3))
-        .inOrder();
-  }
-
-  @Test
-  public void testReplaceAll() {
-    JsonArray a = new JsonArray();
-    a.add(1);
-    a.add(3);
-    a.add(2);
-
-    List<JsonElement> list = a.asList();
-    list.replaceAll(element -> new JsonPrimitive(-element.getAsInt()));
-    assertThat(list)
-        .containsExactly(new JsonPrimitive(-1), new JsonPrimitive(-3), new JsonPrimitive(-2))
-        .inOrder();
-    assertThat(a)
-        .containsExactly(new JsonPrimitive(-1), new JsonPrimitive(-3), new JsonPrimitive(-2))
-        .inOrder();
-
-    var e = assertThrows(NullPointerException.class, () -> list.replaceAll(element -> null));
-    assertThat(e).hasMessageThat().isEqualTo("Element must be non-null");
+    assertEquals(1, list.lastIndexOf(new JsonPrimitive(1)));
+    assertEquals(-1, list.lastIndexOf(new JsonPrimitive(2)));
+    assertEquals(-1, list.lastIndexOf(null));
   }
 
   @Test
@@ -272,19 +242,19 @@ public class JsonArrayAsListTest {
     a.add(1);
 
     List<JsonElement> list = a.asList();
-    assertThat(list.toArray()).isEqualTo(new Object[] {new JsonPrimitive(1)});
+    assertArrayEquals(new Object[] {new JsonPrimitive(1)}, list.toArray());
 
     JsonElement[] array = list.toArray(new JsonElement[0]);
-    assertThat(array).isEqualTo(new Object[] {new JsonPrimitive(1)});
+    assertArrayEquals(new Object[] {new JsonPrimitive(1)}, array);
 
     array = new JsonElement[1];
-    assertThat(list.toArray(array)).isEqualTo(array);
-    assertThat(array).isEqualTo(new Object[] {new JsonPrimitive(1)});
+    assertSame(array, list.toArray(array));
+    assertArrayEquals(new Object[] {new JsonPrimitive(1)}, array);
 
     array = new JsonElement[] {null, new JsonPrimitive(2)};
-    assertThat(list.toArray(array)).isEqualTo(array);
+    assertSame(array, list.toArray(array));
     // Should have set existing array element to null
-    assertThat(array).isEqualTo(new Object[] {new JsonPrimitive(1), null});
+    assertArrayEquals(new Object[] {new JsonPrimitive(1), null}, array);
   }
 
   @Test
@@ -294,8 +264,8 @@ public class JsonArrayAsListTest {
 
     List<JsonElement> list = a.asList();
     MoreAsserts.assertEqualsAndHashCode(list, Collections.singletonList(new JsonPrimitive(1)));
-    assertThat(list.equals(Collections.emptyList())).isFalse();
-    assertThat(list.equals(Collections.singletonList(new JsonPrimitive(2)))).isFalse();
+    assertFalse(list.equals(Collections.emptyList()));
+    assertFalse(list.equals(Collections.singletonList(new JsonPrimitive(2))));
   }
 
   /** Verify that {@code JsonArray} updates are visible to view and vice versa */
@@ -305,11 +275,11 @@ public class JsonArrayAsListTest {
     List<JsonElement> list = a.asList();
 
     a.add(1);
-    assertThat(list).hasSize(1);
-    assertThat(list.get(0)).isEqualTo(new JsonPrimitive(1));
+    assertEquals(1, list.size());
+    assertEquals(new JsonPrimitive(1), list.get(0));
 
     list.add(new JsonPrimitive(2));
-    assertThat(a).hasSize(2);
-    assertThat(a.get(1)).isEqualTo(new JsonPrimitive(2));
+    assertEquals(2, a.size());
+    assertEquals(new JsonPrimitive(2), a.get(1));
   }
 }

@@ -16,9 +16,11 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
-import com.google.errorprone.annotations.Keep;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.InstanceCreator;
@@ -38,111 +40,98 @@ public class ExposeFieldsTest {
 
   @Before
   public void setUp() throws Exception {
-    gson =
-        new GsonBuilder()
-            .excludeFieldsWithoutExposeAnnotation()
-            .registerTypeAdapter(SomeInterface.class, new SomeInterfaceInstanceCreator())
-            .create();
+    gson = new GsonBuilder()
+        .excludeFieldsWithoutExposeAnnotation()
+        .registerTypeAdapter(SomeInterface.class, new SomeInterfaceInstanceCreator())
+        .create();
   }
 
   @Test
-  public void testNullExposeFieldSerialization() {
+  public void testNullExposeFieldSerialization() throws Exception {
     ClassWithExposedFields object = new ClassWithExposedFields(null, 1);
     String json = gson.toJson(object);
 
-    assertThat(json).isEqualTo(object.getExpectedJson());
+    assertEquals(object.getExpectedJson(), json);
   }
 
   @Test
-  public void testArrayWithOneNullExposeFieldObjectSerialization() {
+  public void testArrayWithOneNullExposeFieldObjectSerialization() throws Exception {
     ClassWithExposedFields object1 = new ClassWithExposedFields(1, 1);
     ClassWithExposedFields object2 = new ClassWithExposedFields(null, 1);
     ClassWithExposedFields object3 = new ClassWithExposedFields(2, 2);
-    ClassWithExposedFields[] objects = {object1, object2, object3};
+    ClassWithExposedFields[] objects = { object1, object2, object3 };
 
     String json = gson.toJson(objects);
-    String expected =
-        '['
-            + object1.getExpectedJson()
-            + ','
-            + object2.getExpectedJson()
-            + ','
-            + object3.getExpectedJson()
-            + ']';
+    String expected = new StringBuilder()
+        .append('[').append(object1.getExpectedJson()).append(',')
+        .append(object2.getExpectedJson()).append(',')
+        .append(object3.getExpectedJson()).append(']')
+        .toString();
 
-    assertThat(json).isEqualTo(expected);
+    assertEquals(expected, json);
   }
 
   @Test
-  public void testExposeAnnotationSerialization() {
+  public void testExposeAnnotationSerialization() throws Exception {
     ClassWithExposedFields target = new ClassWithExposedFields(1, 2);
-    assertThat(gson.toJson(target)).isEqualTo(target.getExpectedJson());
+    assertEquals(target.getExpectedJson(), gson.toJson(target));
   }
 
   @Test
-  public void testExposeAnnotationDeserialization() {
+  public void testExposeAnnotationDeserialization() throws Exception {
     String json = "{a:3,b:4,d:20.0}";
     ClassWithExposedFields target = gson.fromJson(json, ClassWithExposedFields.class);
 
-    assertThat(target.a).isEqualTo(3);
-    assertThat(target.b).isNull();
-    assertThat(target.d).isNotEqualTo(20);
+    assertEquals(3, (int) target.a);
+    assertNull(target.b);
+    assertFalse(target.d == 20);
   }
 
   @Test
-  public void testNoExposedFieldSerialization() {
+  public void testNoExposedFieldSerialization() throws Exception {
     ClassWithNoExposedFields obj = new ClassWithNoExposedFields();
     String json = gson.toJson(obj);
 
-    assertThat(json).isEqualTo("{}");
+    assertEquals("{}", json);
   }
 
   @Test
-  public void testNoExposedFieldDeserialization() {
+  public void testNoExposedFieldDeserialization() throws Exception {
     String json = "{a:4,b:5}";
     ClassWithNoExposedFields obj = gson.fromJson(json, ClassWithNoExposedFields.class);
 
-    assertThat(obj.a).isEqualTo(0);
-    assertThat(obj.b).isEqualTo(1);
+    assertEquals(0, obj.a);
+    assertEquals(1, obj.b);
   }
-
+  
   @Test
-  public void testExposedInterfaceFieldSerialization() {
+  public void testExposedInterfaceFieldSerialization() throws Exception {
     String expected = "{\"interfaceField\":{}}";
     ClassWithInterfaceField target = new ClassWithInterfaceField(new SomeObject());
     String actual = gson.toJson(target);
-
-    assertThat(actual).isEqualTo(expected);
+    
+    assertEquals(expected, actual);
   }
-
+  
   @Test
-  public void testExposedInterfaceFieldDeserialization() {
+  public void testExposedInterfaceFieldDeserialization() throws Exception {
     String json = "{\"interfaceField\":{}}";
     ClassWithInterfaceField obj = gson.fromJson(json, ClassWithInterfaceField.class);
 
-    assertThat(obj.interfaceField).isNotNull();
+    assertNotNull(obj.interfaceField);
   }
 
   private static class ClassWithExposedFields {
     @Expose private final Integer a;
     private final Integer b;
+    @Expose(serialize = false) final long c;
+    @Expose(deserialize = false) final double d;
+    @Expose(serialize = false, deserialize = false) final char e;
 
-    @Expose(serialize = false)
-    @Keep
-    final long c;
-
-    @Expose(deserialize = false)
-    final double d;
-
-    @Expose(serialize = false, deserialize = false)
-    @Keep
-    final char e;
-
-    ClassWithExposedFields(Integer a, Integer b) {
+    public ClassWithExposedFields(Integer a, Integer b) {
       this(a, b, 1L, 2.0, 'a');
     }
-
-    ClassWithExposedFields(Integer a, Integer b, long c, double d, char e) {
+    public ClassWithExposedFields(Integer a, Integer b, long c, double d, char e) {
       this.a = a;
       this.b = b;
       this.c = c;
@@ -150,7 +139,7 @@ public class ExposeFieldsTest {
       this.e = e;
     }
 
-    String getExpectedJson() {
+    public String getExpectedJson() {
       StringBuilder sb = new StringBuilder("{");
       if (a != null) {
         sb.append("\"a\":").append(a).append(",");
@@ -165,27 +154,27 @@ public class ExposeFieldsTest {
     private final int a = 0;
     private final int b = 1;
   }
-
+  
   private static interface SomeInterface {
     // Empty interface
   }
-
+  
   private static class SomeObject implements SomeInterface {
     // Do nothing
   }
-
+  
   private static class SomeInterfaceInstanceCreator implements InstanceCreator<SomeInterface> {
-    @Override
-    public SomeInterface createInstance(Type type) {
+    @Override public SomeInterface createInstance(Type type) {
       return new SomeObject();
     }
   }
-
+  
   private static class ClassWithInterfaceField {
-    @Expose private final SomeInterface interfaceField;
+    @Expose
+    private final SomeInterface interfaceField;
 
-    ClassWithInterfaceField(SomeInterface interfaceField) {
+    public ClassWithInterfaceField(SomeInterface interfaceField) {
       this.interfaceField = interfaceField;
     }
-  }
+  }  
 }

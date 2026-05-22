@@ -16,7 +16,7 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.Gson;
 import org.junit.Before;
@@ -41,24 +41,24 @@ public class InterfaceTest {
   }
 
   @Test
-  public void testSerializingObjectImplementingInterface() {
-    assertThat(gson.toJson(obj)).isEqualTo(OBJ_JSON);
+  public void testSerializingObjectImplementingInterface() throws Exception {
+    assertEquals(OBJ_JSON, gson.toJson(obj));
   }
-
+  
   @Test
-  public void testSerializingInterfaceObjectField() {
+  public void testSerializingInterfaceObjectField() throws Exception {
     TestObjectWrapper objWrapper = new TestObjectWrapper(obj);
-    assertThat(gson.toJson(objWrapper)).isEqualTo("{\"obj\":" + OBJ_JSON + "}");
+    assertEquals("{\"obj\":" + OBJ_JSON + "}", gson.toJson(objWrapper));
   }
 
   private static interface TestObjectInterface {
     // Holder
   }
-
+  
   private static class TestObject implements TestObjectInterface {
     @SuppressWarnings("unused")
     private String someStringValue;
-
+    
     private TestObject(String value) {
       this.someStringValue = value;
     }
@@ -67,7 +67,7 @@ public class InterfaceTest {
   private static class TestObjectWrapper {
     @SuppressWarnings("unused")
     private TestObjectInterface obj;
-
+    
     private TestObjectWrapper(TestObjectInterface obj) {
       this.obj = obj;
     }

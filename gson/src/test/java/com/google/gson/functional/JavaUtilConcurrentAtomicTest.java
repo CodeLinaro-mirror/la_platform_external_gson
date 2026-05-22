@@ -16,7 +16,8 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -30,8 +31,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Functional test for Json serialization and deserialization for classes in
- * java.util.concurrent.atomic
+ * Functional test for Json serialization and deserialization for classes in java.util.concurrent.atomic
  */
 public class JavaUtilConcurrentAtomicTest {
   private Gson gson;
@@ -42,72 +42,74 @@ public class JavaUtilConcurrentAtomicTest {
   }
 
   @Test
-  public void testAtomicBoolean() {
+  public void testAtomicBoolean() throws Exception {
     AtomicBoolean target = gson.fromJson("true", AtomicBoolean.class);
-    assertThat(target.get()).isTrue();
+    assertTrue(target.get());
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("true");
+    assertEquals("true", json);
   }
 
   @Test
-  public void testAtomicInteger() {
+  public void testAtomicInteger() throws Exception {
     AtomicInteger target = gson.fromJson("10", AtomicInteger.class);
-    assertThat(target.get()).isEqualTo(10);
+    assertEquals(10, target.get());
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("10");
+    assertEquals("10", json);
   }
 
   @Test
-  public void testAtomicLong() {
+  public void testAtomicLong() throws Exception {
     AtomicLong target = gson.fromJson("10", AtomicLong.class);
-    assertThat(target.get()).isEqualTo(10);
+    assertEquals(10, target.get());
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("10");
+    assertEquals("10", json);
   }
 
   @Test
-  public void testAtomicLongWithStringSerializationPolicy() {
-    Gson gson =
-        new GsonBuilder().setLongSerializationPolicy(LongSerializationPolicy.STRING).create();
+  public void testAtomicLongWithStringSerializationPolicy() throws Exception {
+    Gson gson = new GsonBuilder()
+        .setLongSerializationPolicy(LongSerializationPolicy.STRING)
+        .create();
     AtomicLongHolder target = gson.fromJson("{'value':'10'}", AtomicLongHolder.class);
-    assertThat(target.value.get()).isEqualTo(10);
+    assertEquals(10, target.value.get());
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("{\"value\":\"10\"}");
+    assertEquals("{\"value\":\"10\"}", json);
   }
 
   @Test
-  public void testAtomicIntegerArray() {
+  public void testAtomicIntegerArray() throws Exception {
     AtomicIntegerArray target = gson.fromJson("[10, 13, 14]", AtomicIntegerArray.class);
-    assertThat(target.length()).isEqualTo(3);
-    assertThat(target.get(0)).isEqualTo(10);
-    assertThat(target.get(1)).isEqualTo(13);
-    assertThat(target.get(2)).isEqualTo(14);
+    assertEquals(3, target.length());
+    assertEquals(10, target.get(0));
+    assertEquals(13, target.get(1));
+    assertEquals(14, target.get(2));
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("[10,13,14]");
+    assertEquals("[10,13,14]", json);
   }
 
   @Test
-  public void testAtomicLongArray() {
+  public void testAtomicLongArray() throws Exception {
     AtomicLongArray target = gson.fromJson("[10, 13, 14]", AtomicLongArray.class);
-    assertThat(target.length()).isEqualTo(3);
-    assertThat(target.get(0)).isEqualTo(10);
-    assertThat(target.get(1)).isEqualTo(13);
-    assertThat(target.get(2)).isEqualTo(14);
+    assertEquals(3, target.length());
+    assertEquals(10, target.get(0));
+    assertEquals(13, target.get(1));
+    assertEquals(14, target.get(2));
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("[10,13,14]");
+    assertEquals("[10,13,14]", json);
   }
 
   @Test
-  public void testAtomicLongArrayWithStringSerializationPolicy() {
-    Gson gson =
-        new GsonBuilder().setLongSerializationPolicy(LongSerializationPolicy.STRING).create();
+  public void testAtomicLongArrayWithStringSerializationPolicy() throws Exception {
+    Gson gson = new GsonBuilder()
+        .setLongSerializationPolicy(LongSerializationPolicy.STRING)
+        .create();
     AtomicLongArray target = gson.fromJson("['10', '13', '14']", AtomicLongArray.class);
-    assertThat(target.length()).isEqualTo(3);
-    assertThat(target.get(0)).isEqualTo(10);
-    assertThat(target.get(1)).isEqualTo(13);
-    assertThat(target.get(2)).isEqualTo(14);
+    assertEquals(3, target.length());
+    assertEquals(10, target.get(0));
+    assertEquals(13, target.get(1));
+    assertEquals(14, target.get(2));
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("[\"10\",\"13\",\"14\"]");
+    assertEquals("[\"10\",\"13\",\"14\"]", json);
   }
 
   private static class AtomicLongHolder {

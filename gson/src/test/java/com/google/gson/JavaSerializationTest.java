@@ -16,7 +16,7 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.reflect.TypeToken;
 import java.io.ByteArrayInputStream;
@@ -25,6 +25,8 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.lang.reflect.Type;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.Test;
@@ -42,9 +44,9 @@ public final class JavaSerializationTest {
     Type type = new TypeToken<Map<String, Integer>>() {}.getType();
     Map<String, Integer> map = gson.fromJson("{\"b\":1,\"c\":2,\"a\":3}", type);
     Map<String, Integer> serialized = serializedCopy(map);
-    assertThat(serialized).isEqualTo(map);
+    assertEquals(map, serialized);
     // Also check that the iteration order is retained.
-    assertThat(serialized.keySet()).containsExactly("b", "c", "a").inOrder();
+    assertEquals(Arrays.asList("b", "c", "a"), new ArrayList<>(serialized.keySet()));
   }
 
   @Test
@@ -52,7 +54,7 @@ public final class JavaSerializationTest {
     Type type = new TypeToken<List<String>>() {}.getType();
     List<String> list = gson.fromJson("[\"a\",\"b\",\"c\"]", type);
     List<String> serialized = serializedCopy(list);
-    assertThat(serialized).isEqualTo(list);
+    assertEquals(list, serialized);
   }
 
   @Test
@@ -60,13 +62,13 @@ public final class JavaSerializationTest {
     Type type = new TypeToken<List<Number>>() {}.getType();
     List<Number> list = gson.fromJson("[1,3.14,6.673e-11]", type);
     List<Number> serialized = serializedCopy(list);
-    assertThat(serialized.get(0).doubleValue()).isEqualTo(1.0);
-    assertThat(serialized.get(1).doubleValue()).isEqualTo(3.14);
-    assertThat(serialized.get(2).doubleValue()).isEqualTo(6.673e-11);
+    assertEquals(1.0, serialized.get(0).doubleValue(), 0);
+    assertEquals(3.14, serialized.get(1).doubleValue(), 0);
+    assertEquals(6.673e-11, serialized.get(2).doubleValue(), 0);
   }
 
   @SuppressWarnings("unchecked") // Serialization promises to return the same type.
-  private static <T> T serializedCopy(T object) throws IOException, ClassNotFoundException {
+  private <T> T serializedCopy(T object) throws IOException, ClassNotFoundException {
     ByteArrayOutputStream bytesOut = new ByteArrayOutputStream();
     ObjectOutputStream out = new ObjectOutputStream(bytesOut);
     out.writeObject(object);

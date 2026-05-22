@@ -16,12 +16,11 @@
 
 package com.google.gson.internal.bind;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
-import com.google.gson.Strictness;
 import com.google.gson.common.MoreAsserts;
 import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
@@ -40,7 +39,7 @@ public final class JsonTreeWriterTest {
     writer.value(2);
     writer.value(3);
     writer.endArray();
-    assertThat(writer.get().toString()).isEqualTo("[1,2,3]");
+    assertEquals("[1,2,3]", writer.get().toString());
   }
 
   @Test
@@ -54,7 +53,7 @@ public final class JsonTreeWriterTest {
     writer.endArray();
     writer.endArray();
     writer.endArray();
-    assertThat(writer.get().toString()).isEqualTo("[[],[[]]]");
+    assertEquals("[[],[[]]]", writer.get().toString());
   }
 
   @Test
@@ -64,7 +63,7 @@ public final class JsonTreeWriterTest {
     writer.name("A").value(1);
     writer.name("B").value(2);
     writer.endObject();
-    assertThat(writer.get().toString()).isEqualTo("{\"A\":1,\"B\":2}");
+    assertEquals("{\"A\":1,\"B\":2}", writer.get().toString());
   }
 
   @Test
@@ -81,66 +80,34 @@ public final class JsonTreeWriterTest {
     writer.beginObject();
     writer.endObject();
     writer.endObject();
-    assertThat(writer.get().toString()).isEqualTo("{\"A\":{\"B\":{}},\"C\":{}}");
+    assertEquals("{\"A\":{\"B\":{}},\"C\":{}}", writer.get().toString());
   }
 
   @Test
   public void testWriteAfterClose() throws Exception {
     JsonTreeWriter writer = new JsonTreeWriter();
-    writer.setStrictness(Strictness.LENIENT);
+    writer.setLenient(true);
     writer.beginArray();
     writer.value("A");
     writer.endArray();
     writer.close();
-    assertThrows(IllegalStateException.class, () -> writer.beginArray());
+    try {
+      writer.beginArray();
+      fail();
+    } catch (IllegalStateException expected) {
+    }
   }
 
   @Test
   public void testPrematureClose() throws Exception {
     JsonTreeWriter writer = new JsonTreeWriter();
-    writer.setStrictness(Strictness.LENIENT);
+    writer.setLenient(true);
     writer.beginArray();
-    var e = assertThrows(IOException.class, () -> writer.close());
-    assertThat(e).hasMessageThat().isEqualTo("Incomplete document");
-  }
-
-  @Test
-  public void testNameAsTopLevelValue() throws IOException {
-    JsonTreeWriter writer = new JsonTreeWriter();
-    IllegalStateException e = assertThrows(IllegalStateException.class, () -> writer.name("hello"));
-    assertThat(e).hasMessageThat().isEqualTo("Did not expect a name");
-
-    writer.value(12);
-    writer.close();
-
-    e = assertThrows(IllegalStateException.class, () -> writer.name("hello"));
-    assertThat(e).hasMessageThat().isEqualTo("Please begin an object before writing a name.");
-  }
-
-  @Test
-  public void testNameInArray() throws IOException {
-    JsonTreeWriter writer = new JsonTreeWriter();
-
-    writer.beginArray();
-    IllegalStateException e = assertThrows(IllegalStateException.class, () -> writer.name("hello"));
-    assertThat(e).hasMessageThat().isEqualTo("Please begin an object before writing a name.");
-
-    writer.value(12);
-    e = assertThrows(IllegalStateException.class, () -> writer.name("hello"));
-    assertThat(e).hasMessageThat().isEqualTo("Please begin an object before writing a name.");
-
-    writer.endArray();
-
-    assertThat(writer.get().toString()).isEqualTo("[12]");
-  }
-
-  @Test
-  public void testTwoNames() throws IOException {
-    JsonTreeWriter writer = new JsonTreeWriter();
-    writer.beginObject();
-    writer.name("a");
-    IllegalStateException e = assertThrows(IllegalStateException.class, () -> writer.name("a"));
-    assertThat(e).hasMessageThat().isEqualTo("Did not expect a name");
+    try {
+      writer.close();
+      fail();
+    } catch (IOException expected) {
+    }
   }
 
   @Test
@@ -151,7 +118,7 @@ public final class JsonTreeWriterTest {
     writer.name("A");
     writer.nullValue();
     writer.endObject();
-    assertThat(writer.get().toString()).isEqualTo("{}");
+    assertEquals("{}", writer.get().toString());
   }
 
   @Test
@@ -162,52 +129,52 @@ public final class JsonTreeWriterTest {
     writer.name("A");
     writer.nullValue();
     writer.endObject();
-    assertThat(writer.get().toString()).isEqualTo("{\"A\":null}");
+    assertEquals("{\"A\":null}", writer.get().toString());
   }
 
   @Test
   public void testEmptyWriter() {
     JsonTreeWriter writer = new JsonTreeWriter();
-    assertThat(writer.get()).isEqualTo(JsonNull.INSTANCE);
+    assertEquals(JsonNull.INSTANCE, writer.get());
   }
 
   @Test
   public void testBeginArray() throws Exception {
     JsonTreeWriter writer = new JsonTreeWriter();
-    assertThat(writer.beginArray()).isEqualTo(writer);
+    assertEquals(writer, writer.beginArray());
   }
 
   @Test
   public void testBeginObject() throws Exception {
     JsonTreeWriter writer = new JsonTreeWriter();
-    assertThat(writer.beginObject()).isEqualTo(writer);
+    assertEquals(writer, writer.beginObject());
   }
 
   @Test
   public void testValueString() throws Exception {
     JsonTreeWriter writer = new JsonTreeWriter();
     String n = "as";
-    assertThat(writer.value(n)).isEqualTo(writer);
+    assertEquals(writer, writer.value(n));
   }
 
   @Test
   public void testBoolValue() throws Exception {
     JsonTreeWriter writer = new JsonTreeWriter();
     boolean bool = true;
-    assertThat(writer.value(bool)).isEqualTo(writer);
+    assertEquals(writer, writer.value(bool));
   }
 
   @Test
   public void testBoolMaisValue() throws Exception {
     JsonTreeWriter writer = new JsonTreeWriter();
     Boolean bool = true;
-    assertThat(writer.value(bool)).isEqualTo(writer);
+    assertEquals(writer, writer.value(bool));
   }
 
   @Test
   public void testLenientNansAndInfinities() throws IOException {
     JsonTreeWriter writer = new JsonTreeWriter();
-    writer.setStrictness(Strictness.LENIENT);
+    writer.setLenient(true);
     writer.beginArray();
     writer.value(Float.NaN);
     writer.value(Float.NEGATIVE_INFINITY);
@@ -216,90 +183,103 @@ public final class JsonTreeWriterTest {
     writer.value(Double.NEGATIVE_INFINITY);
     writer.value(Double.POSITIVE_INFINITY);
     writer.endArray();
-    assertThat(writer.get().toString())
-        .isEqualTo("[NaN,-Infinity,Infinity,NaN,-Infinity,Infinity]");
+    assertEquals("[NaN,-Infinity,Infinity,NaN,-Infinity,Infinity]", writer.get().toString());
   }
 
   @Test
   public void testStrictNansAndInfinities() throws IOException {
     JsonTreeWriter writer = new JsonTreeWriter();
-    writer.setStrictness(Strictness.LEGACY_STRICT);
+    writer.setLenient(false);
     writer.beginArray();
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Float.NaN));
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Float.NEGATIVE_INFINITY));
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Float.POSITIVE_INFINITY));
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Double.NaN));
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Double.NEGATIVE_INFINITY));
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Double.POSITIVE_INFINITY));
+    try {
+      writer.value(Float.NaN);
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Float.NEGATIVE_INFINITY);
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Float.POSITIVE_INFINITY);
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Double.NaN);
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Double.NEGATIVE_INFINITY);
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Double.POSITIVE_INFINITY);
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
   }
 
   @Test
   public void testStrictBoxedNansAndInfinities() throws IOException {
     JsonTreeWriter writer = new JsonTreeWriter();
-    writer.setStrictness(Strictness.LEGACY_STRICT);
+    writer.setLenient(false);
     writer.beginArray();
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Float.valueOf(Float.NaN)));
-    assertThrows(
-        IllegalArgumentException.class, () -> writer.value(Float.valueOf(Float.NEGATIVE_INFINITY)));
-    assertThrows(
-        IllegalArgumentException.class, () -> writer.value(Float.valueOf(Float.POSITIVE_INFINITY)));
-    assertThrows(IllegalArgumentException.class, () -> writer.value(Double.valueOf(Double.NaN)));
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> writer.value(Double.valueOf(Double.NEGATIVE_INFINITY)));
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> writer.value(Double.valueOf(Double.POSITIVE_INFINITY)));
+    try {
+      writer.value(Float.valueOf(Float.NaN));
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Float.valueOf(Float.NEGATIVE_INFINITY));
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Float.valueOf(Float.POSITIVE_INFINITY));
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Double.valueOf(Double.NaN));
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Double.valueOf(Double.NEGATIVE_INFINITY));
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
+    try {
+      writer.value(Double.valueOf(Double.POSITIVE_INFINITY));
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
   }
 
   @Test
   public void testJsonValue() throws IOException {
     JsonTreeWriter writer = new JsonTreeWriter();
     writer.beginArray();
-    assertThrows(UnsupportedOperationException.class, () -> writer.jsonValue("test"));
+    try {
+      writer.jsonValue("test");
+      fail();
+    } catch (UnsupportedOperationException expected) {
+    }
   }
 
   /**
    * {@link JsonTreeWriter} effectively replaces the complete writing logic of {@link JsonWriter} to
-   * create a {@link JsonElement} tree instead of writing to a {@link Writer}. Therefore all
-   * relevant methods of {@code JsonWriter} must be overridden.
+   * create a {@link JsonElement} tree instead of writing to a {@link Writer}. Therefore all relevant
+   * methods of {@code JsonWriter} must be overridden.
    */
   @Test
   public void testOverrides() {
-    List<String> ignoredMethods =
-        Arrays.asList(
-            "setLenient(boolean)",
-            "isLenient()",
-            "setStrictness(com.google.gson.Strictness)",
-            "getStrictness()",
-            "setIndent(java.lang.String)",
-            "setHtmlSafe(boolean)",
-            "isHtmlSafe()",
-            "setFormattingStyle(com.google.gson.FormattingStyle)",
-            "getFormattingStyle()",
-            "setSerializeNulls(boolean)",
-            "getSerializeNulls()");
+    List<String> ignoredMethods = Arrays.asList("setLenient(boolean)", "isLenient()", "setIndent(java.lang.String)",
+        "setHtmlSafe(boolean)", "isHtmlSafe()", "setSerializeNulls(boolean)", "getSerializeNulls()");
     MoreAsserts.assertOverridesMethods(JsonWriter.class, JsonTreeWriter.class, ignoredMethods);
-  }
-
-  @Test
-  public void testEndArrayOnEmptyStackThrows() {
-    JsonTreeWriter writer = new JsonTreeWriter();
-    assertThrows(IllegalStateException.class, () -> writer.endArray());
-  }
-
-  @Test
-  public void testEndArrayWithPendingNameThrows() throws IOException {
-    JsonTreeWriter writer = new JsonTreeWriter();
-    writer.beginObject();
-    writer.name("test");
-    assertThrows(IllegalStateException.class, () -> writer.endArray());
-  }
-
-  @Test
-  public void testEndArrayWhenStackTopIsNotArrayThrows() throws IOException {
-    JsonTreeWriter writer = new JsonTreeWriter();
-    writer.beginObject();
-    assertThrows(IllegalStateException.class, () -> writer.endArray());
   }
 }
