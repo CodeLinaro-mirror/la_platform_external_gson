@@ -15,14 +15,17 @@
  */
 package com.google.gson.protobuf.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.protobuf.ProtoTypeAdapter;
 import com.google.gson.protobuf.ProtoTypeAdapter.EnumSerialization;
 import com.google.gson.protobuf.generated.Bag.SimpleProto;
-import com.google.protobuf.GeneratedMessage;
+import com.google.protobuf.Descriptors.Descriptor;
+import com.google.protobuf.GeneratedMessageV3;
 import org.junit.Before;
 import org.junit.Test;
 
@@ -31,48 +34,51 @@ public class ProtosWithPrimitiveTypesTest {
 
   @Before
   public void setUp() throws Exception {
-    gson =
-        new GsonBuilder()
-            .registerTypeHierarchyAdapter(
-                GeneratedMessage.class,
-                ProtoTypeAdapter.newBuilder()
-                    .setEnumSerialization(EnumSerialization.NUMBER)
-                    .build())
-            .create();
+    gson = new GsonBuilder().registerTypeHierarchyAdapter(
+      GeneratedMessageV3.class, ProtoTypeAdapter.newBuilder()
+          .setEnumSerialization(EnumSerialization.NUMBER)
+          .build())
+      .create();
   }
 
   @Test
   public void testSerializeEmptyProto() {
     SimpleProto proto = SimpleProto.newBuilder().build();
     String json = gson.toJson(proto);
-    assertThat(json).isEqualTo("{}");
+    assertEquals("{}", json);
   }
 
   @Test
   public void testDeserializeEmptyProto() {
     SimpleProto proto = gson.fromJson("{}", SimpleProto.class);
-    assertThat(proto.hasCount()).isFalse();
-    assertThat(proto.hasMsg()).isFalse();
+    assertFalse(proto.hasCount());
+    assertFalse(proto.hasMsg());
   }
 
   @Test
   public void testSerializeProto() {
-    SimpleProto proto = SimpleProto.newBuilder().setCount(3).setMsg("foo").build();
+    Descriptor descriptor = SimpleProto.getDescriptor();
+    SimpleProto proto = SimpleProto.newBuilder()
+      .setCount(3)
+      .setMsg("foo")
+      .build();
     String json = gson.toJson(proto);
-    assertThat(json).isEqualTo("{\"msg\":\"foo\",\"count\":3}");
+    assertTrue(json.contains("\"msg\":\"foo\""));
+    assertTrue(json.contains("\"count\":3"));
   }
 
   @Test
   public void testDeserializeProto() {
     SimpleProto proto = gson.fromJson("{msg:'foo',count:3}", SimpleProto.class);
-    assertThat(proto.getMsg()).isEqualTo("foo");
-    assertThat(proto.getCount()).isEqualTo(3);
+    assertEquals("foo", proto.getMsg());
+    assertEquals(3, proto.getCount());
   }
 
   @Test
   public void testDeserializeWithExplicitNullValue() {
     SimpleProto proto = gson.fromJson("{msg:'foo',count:null}", SimpleProto.class);
-    assertThat(proto.getMsg()).isEqualTo("foo");
-    assertThat(proto.getCount()).isEqualTo(0);
+    assertEquals("foo", proto.getMsg());
+    assertEquals(0, proto.getCount());
   }
+
 }

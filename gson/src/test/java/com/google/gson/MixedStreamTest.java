@@ -16,8 +16,10 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.gson.reflect.TypeToken;
 import com.google.gson.stream.JsonReader;
@@ -35,21 +37,20 @@ public final class MixedStreamTest {
   private static final Car BLUE_MUSTANG = new Car("mustang", 0x0000FF);
   private static final Car BLACK_BMW = new Car("bmw", 0x000000);
   private static final Car RED_MIATA = new Car("miata", 0xFF0000);
-  private static final String CARS_JSON =
-      "[\n"
-          + "  {\n"
-          + "    \"name\": \"mustang\",\n"
-          + "    \"color\": 255\n"
-          + "  },\n"
-          + "  {\n"
-          + "    \"name\": \"bmw\",\n"
-          + "    \"color\": 0\n"
-          + "  },\n"
-          + "  {\n"
-          + "    \"name\": \"miata\",\n"
-          + "    \"color\": 16711680\n"
-          + "  }\n"
-          + "]";
+  private static final String CARS_JSON = "[\n"
+      + "  {\n"
+      + "    \"name\": \"mustang\",\n"
+      + "    \"color\": 255\n"
+      + "  },\n"
+      + "  {\n"
+      + "    \"name\": \"bmw\",\n"
+      + "    \"color\": 0\n"
+      + "  },\n"
+      + "  {\n"
+      + "    \"name\": \"miata\",\n"
+      + "    \"color\": 16711680\n"
+      + "  }\n"
+      + "]";
 
   @Test
   public void testWriteMixedStreamed() throws IOException {
@@ -64,7 +65,7 @@ public final class MixedStreamTest {
     gson.toJson(RED_MIATA, Car.class, jsonWriter);
     jsonWriter.endArray();
 
-    assertThat(stringWriter.toString()).isEqualTo(CARS_JSON);
+    assertEquals(CARS_JSON, stringWriter.toString());
   }
 
   @Test
@@ -74,31 +75,27 @@ public final class MixedStreamTest {
     JsonReader jsonReader = new JsonReader(stringReader);
 
     jsonReader.beginArray();
-    assertThat(gson.<Car>fromJson(jsonReader, Car.class)).isEqualTo(BLUE_MUSTANG);
-    assertThat(gson.<Car>fromJson(jsonReader, Car.class)).isEqualTo(BLACK_BMW);
-    assertThat(gson.<Car>fromJson(jsonReader, Car.class)).isEqualTo(RED_MIATA);
+    assertEquals(BLUE_MUSTANG, gson.fromJson(jsonReader, Car.class));
+    assertEquals(BLACK_BMW, gson.fromJson(jsonReader, Car.class));
+    assertEquals(RED_MIATA, gson.fromJson(jsonReader, Car.class));
     jsonReader.endArray();
   }
 
-  @SuppressWarnings("deprecation") // for JsonReader.setLenient
   @Test
-  public void testReadDoesNotMutateState() throws IOException {
+  public void testReaderDoesNotMutateState() throws IOException {
     Gson gson = new Gson();
     JsonReader jsonReader = new JsonReader(new StringReader(CARS_JSON));
     jsonReader.beginArray();
 
     jsonReader.setLenient(false);
-    Car deserialized = gson.fromJson(jsonReader, Car.class);
-    assertThat(deserialized).isNotNull();
-    assertThat(jsonReader.isLenient()).isFalse();
+    gson.fromJson(jsonReader, Car.class);
+    assertFalse(jsonReader.isLenient());
 
     jsonReader.setLenient(true);
-    deserialized = gson.fromJson(jsonReader, Car.class);
-    assertThat(deserialized).isNotNull();
-    assertThat(jsonReader.isLenient()).isTrue();
+    gson.fromJson(jsonReader, Car.class);
+    assertTrue(jsonReader.isLenient());
   }
 
-  @SuppressWarnings("deprecation") // for JsonWriter.setLenient
   @Test
   public void testWriteDoesNotMutateState() throws IOException {
     Gson gson = new Gson();
@@ -108,14 +105,14 @@ public final class MixedStreamTest {
     jsonWriter.setHtmlSafe(true);
     jsonWriter.setLenient(true);
     gson.toJson(BLUE_MUSTANG, Car.class, jsonWriter);
-    assertThat(jsonWriter.isHtmlSafe()).isTrue();
-    assertThat(jsonWriter.isLenient()).isTrue();
+    assertTrue(jsonWriter.isHtmlSafe());
+    assertTrue(jsonWriter.isLenient());
 
     jsonWriter.setHtmlSafe(false);
     jsonWriter.setLenient(false);
     gson.toJson(BLUE_MUSTANG, Car.class, jsonWriter);
-    assertThat(jsonWriter.isHtmlSafe()).isFalse();
-    assertThat(jsonWriter.isLenient()).isFalse();
+    assertFalse(jsonWriter.isHtmlSafe());
+    assertFalse(jsonWriter.isLenient());
   }
 
   @Test
@@ -124,7 +121,11 @@ public final class MixedStreamTest {
     JsonReader jsonReader = new JsonReader(new StringReader(CARS_JSON));
     jsonReader.beginArray();
     jsonReader.beginObject();
-    assertThrows(JsonParseException.class, () -> gson.fromJson(jsonReader, String.class));
+    try {
+      gson.fromJson(jsonReader, String.class);
+      fail();
+    } catch (JsonParseException expected) {
+    }
   }
 
   @Test
@@ -132,11 +133,11 @@ public final class MixedStreamTest {
     Gson gson = new Gson();
     JsonReader jsonReader = new JsonReader(new StringReader(CARS_JSON));
     jsonReader.close();
-    var e =
-        assertThrows(
-            JsonParseException.class,
-            () -> gson.fromJson(jsonReader, new TypeToken<List<Car>>() {}.getType()));
-    assertThat(e).hasCauseThat().hasMessageThat().isEqualTo("JsonReader is closed");
+    try {
+      gson.fromJson(jsonReader, new TypeToken<List<Car>>() {}.getType());
+      fail();
+    } catch (JsonParseException expected) {
+    }
   }
 
   @Test
@@ -144,10 +145,11 @@ public final class MixedStreamTest {
     Gson gson = new Gson();
     JsonWriter jsonWriter = new JsonWriter(new StringWriter());
     jsonWriter.beginObject();
-    var e =
-        assertThrows(
-            IllegalStateException.class, () -> gson.toJson(BLUE_MUSTANG, Car.class, jsonWriter));
-    assertThat(e).hasMessageThat().isEqualTo("Nesting problem.");
+    try {
+      gson.toJson(BLUE_MUSTANG, Car.class, jsonWriter);
+      fail();
+    } catch (IllegalStateException expected) {
+    }
   }
 
   @Test
@@ -157,78 +159,76 @@ public final class MixedStreamTest {
     jsonWriter.beginArray();
     jsonWriter.endArray();
     jsonWriter.close();
-    var e =
-        assertThrows(
-            IllegalStateException.class, () -> gson.toJson(BLUE_MUSTANG, Car.class, jsonWriter));
-    assertThat(e).hasMessageThat().isEqualTo("JsonWriter is closed.");
+    try {
+      gson.toJson(BLUE_MUSTANG, Car.class, jsonWriter);
+      fail();
+    } catch (IllegalStateException expected) {
+    }
   }
 
   @Test
   public void testWriteNulls() {
     Gson gson = new Gson();
-    assertThrows(
-        NullPointerException.class,
-        () -> gson.toJson(new JsonPrimitive("hello"), (JsonWriter) null));
+    try {
+      gson.toJson(new JsonPrimitive("hello"), (JsonWriter) null);
+      fail();
+    } catch (NullPointerException expected) {
+    }
 
     StringWriter stringWriter = new StringWriter();
     gson.toJson(null, new JsonWriter(stringWriter));
-    assertThat(stringWriter.toString()).isEqualTo("null");
+    assertEquals("null", stringWriter.toString());
   }
 
   @Test
   public void testReadNulls() {
     Gson gson = new Gson();
-    assertThrows(NullPointerException.class, () -> gson.fromJson((JsonReader) null, Integer.class));
-    assertThrows(
-        NullPointerException.class,
-        () -> gson.fromJson(new JsonReader(new StringReader("true")), (Type) null));
+    try {
+      gson.fromJson((JsonReader) null, Integer.class);
+      fail();
+    } catch (NullPointerException expected) {
+    }
+    try {
+      gson.fromJson(new JsonReader(new StringReader("true")), (Type) null);
+      fail();
+    } catch (NullPointerException expected) {
+    }
   }
 
   @Test
-  public void testWriteHtmlSafeWithEscaping() {
+  public void testWriteHtmlSafe() {
     List<String> contents = Arrays.asList("<", ">", "&", "=", "'");
     Type type = new TypeToken<List<String>>() {}.getType();
 
     StringWriter writer = new StringWriter();
     new Gson().toJson(contents, type, new JsonWriter(writer));
-    assertThat(writer.toString())
-        .isEqualTo("[\"\\u003c\",\"\\u003e\",\"\\u0026\",\"\\u003d\",\"\\u0027\"]");
-  }
+    assertEquals("[\"\\u003c\",\"\\u003e\",\"\\u0026\",\"\\u003d\",\"\\u0027\"]",
+        writer.toString());
 
-  @Test
-  public void testWriteHtmlSafeWithoutEscaping() {
-    List<String> contents = Arrays.asList("<", ">", "&", "=", "'");
-    Type type = new TypeToken<List<String>>() {}.getType();
-
-    StringWriter writer = new StringWriter();
-    new GsonBuilder().disableHtmlEscaping().create().toJson(contents, type, new JsonWriter(writer));
-    assertThat(writer.toString()).isEqualTo("[\"<\",\">\",\"&\",\"=\",\"'\"]");
+    writer = new StringWriter();
+    new GsonBuilder().disableHtmlEscaping().create()
+        .toJson(contents, type, new JsonWriter(writer));
+    assertEquals("[\"<\",\">\",\"&\",\"=\",\"'\"]",
+        writer.toString());
   }
 
   @Test
   public void testWriteLenient() {
-    List<Double> doubles =
-        Arrays.asList(
-            Double.NaN, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, -0.0d, 0.5d, 0.0d);
+    List<Double> doubles = Arrays.asList(Double.NaN, Double.NEGATIVE_INFINITY,
+        Double.POSITIVE_INFINITY, -0.0d, 0.5d, 0.0d);
     Type type = new TypeToken<List<Double>>() {}.getType();
 
     StringWriter writer = new StringWriter();
     JsonWriter jsonWriter = new JsonWriter(writer);
-    new GsonBuilder()
-        .serializeSpecialFloatingPointValues()
-        .create()
+    new GsonBuilder().serializeSpecialFloatingPointValues().create()
         .toJson(doubles, type, jsonWriter);
-    assertThat(writer.toString()).isEqualTo("[NaN,-Infinity,Infinity,-0.0,0.5,0.0]");
+    assertEquals("[NaN,-Infinity,Infinity,-0.0,0.5,0.0]", writer.toString());
 
-    var e =
-        assertThrows(
-            IllegalArgumentException.class,
-            () -> new Gson().toJson(doubles, type, new JsonWriter(new StringWriter())));
-    assertThat(e)
-        .hasMessageThat()
-        .isEqualTo(
-            "NaN is not a valid double value as per JSON specification. To override this behavior,"
-                + " use GsonBuilder.serializeSpecialFloatingPointValues() method.");
+    try {
+      new Gson().toJson(doubles, type, new JsonWriter(new StringWriter()));
+      fail();
+    } catch (IllegalArgumentException expected) {
+    }
   }
 
   static final class Car {
@@ -243,14 +243,14 @@ public final class MixedStreamTest {
     // used by Gson
     Car() {}
 
-    @Override
-    public int hashCode() {
+    @Override public int hashCode() {
       return name.hashCode() ^ color;
     }
 
-    @Override
-    public boolean equals(Object o) {
-      return o instanceof Car && ((Car) o).name.equals(name) && ((Car) o).color == color;
+    @Override public boolean equals(Object o) {
+      return o instanceof Car
+          && ((Car) o).name.equals(name)
+          && ((Car) o).color == color;
     }
   }
 }

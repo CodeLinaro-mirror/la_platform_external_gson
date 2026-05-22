@@ -16,25 +16,23 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.InstanceCreator;
 import com.google.gson.JsonElement;
-import com.google.gson.JsonIOException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
 import com.google.gson.common.TestTypes.BagOfPrimitives;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
-import java.util.AbstractCollection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
@@ -67,20 +65,20 @@ public class CollectionTest {
     Collection<Integer> target = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8, 9);
     Type targetType = new TypeToken<Collection<Integer>>() {}.getType();
     String json = gson.toJson(target, targetType);
-    assertThat(json).isEqualTo("[1,2,3,4,5,6,7,8,9]");
+    assertEquals("[1,2,3,4,5,6,7,8,9]", json);
   }
 
   @Test
   public void testTopLevelCollectionOfIntegersDeserialization() {
     String json = "[0,1,2,3,4,5,6,7,8,9]";
-    Type collectionType = new TypeToken<Collection<Integer>>() {}.getType();
+    Type collectionType = new TypeToken<Collection<Integer>>() { }.getType();
     Collection<Integer> target = gson.fromJson(json, collectionType);
     int[] expected = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9};
-    assertThat(toIntArray(target)).isEqualTo(expected);
+    assertArrayEquals(expected, toIntArray(target));
   }
 
   @Test
-  public void testTopLevelListOfIntegerCollectionsDeserialization() {
+  public void testTopLevelListOfIntegerCollectionsDeserialization() throws Exception {
     String json = "[[1,2,3],[4,5,6],[7,8,9]]";
     Type collectionType = new TypeToken<Collection<Collection<Integer>>>() {}.getType();
     List<Collection<Integer>> target = gson.fromJson(json, collectionType);
@@ -93,20 +91,19 @@ public class CollectionTest {
     }
 
     for (int i = 0; i < 3; i++) {
-      assertThat(toIntArray(target.get(i))).isEqualTo(expected[i]);
+      assertArrayEquals(expected[i], toIntArray(target.get(i)));
     }
   }
 
   @Test
-  @SuppressWarnings("JdkObsolete")
   public void testLinkedListSerialization() {
     List<String> list = new LinkedList<>();
     list.add("a1");
     list.add("a2");
     Type linkedListType = new TypeToken<LinkedList<String>>() {}.getType();
     String json = gson.toJson(list, linkedListType);
-    assertThat(json).contains("a1");
-    assertThat(json).contains("a2");
+    assertTrue(json.contains("a1"));
+    assertTrue(json.contains("a2"));
   }
 
   @Test
@@ -114,20 +111,19 @@ public class CollectionTest {
     String json = "['a1','a2']";
     Type linkedListType = new TypeToken<LinkedList<String>>() {}.getType();
     List<String> list = gson.fromJson(json, linkedListType);
-    assertThat(list.get(0)).isEqualTo("a1");
-    assertThat(list.get(1)).isEqualTo("a2");
+    assertEquals("a1", list.get(0));
+    assertEquals("a2", list.get(1));
   }
 
   @Test
-  @SuppressWarnings("JdkObsolete")
   public void testQueueSerialization() {
     Queue<String> queue = new LinkedList<>();
     queue.add("a1");
     queue.add("a2");
     Type queueType = new TypeToken<Queue<String>>() {}.getType();
     String json = gson.toJson(queue, queueType);
-    assertThat(json).contains("a1");
-    assertThat(json).contains("a2");
+    assertTrue(json.contains("a1"));
+    assertTrue(json.contains("a2"));
   }
 
   @Test
@@ -135,97 +131,45 @@ public class CollectionTest {
     String json = "['a1','a2']";
     Type queueType = new TypeToken<Queue<String>>() {}.getType();
     Queue<String> queue = gson.fromJson(json, queueType);
-    assertThat(queue.element()).isEqualTo("a1");
+    assertEquals("a1", queue.element());
     queue.remove();
-    assertThat(queue.element()).isEqualTo("a2");
+    assertEquals("a2", queue.element());
   }
 
   @Test
-  public void testPriorityQueue() {
-    Type type = new TypeToken<PriorityQueue<Integer>>() {}.getType();
+  public void testPriorityQueue() throws Exception {
+    Type type = new TypeToken<PriorityQueue<Integer>>(){}.getType();
     PriorityQueue<Integer> queue = gson.fromJson("[10, 20, 22]", type);
-    assertThat(queue.size()).isEqualTo(3);
+    assertEquals(3, queue.size());
     String json = gson.toJson(queue);
-    assertThat(queue.remove()).isEqualTo(10);
-    assertThat(queue.remove()).isEqualTo(20);
-    assertThat(queue.remove()).isEqualTo(22);
-    assertThat(json).isEqualTo("[10,20,22]");
+    assertEquals(10, queue.remove().intValue());
+    assertEquals(20, queue.remove().intValue());
+    assertEquals(22, queue.remove().intValue());
+    assertEquals("[10,20,22]", json);
   }
 
   @Test
   public void testVector() {
-    Type type = new TypeToken<Vector<Integer>>() {}.getType();
+    Type type = new TypeToken<Vector<Integer>>(){}.getType();
     Vector<Integer> target = gson.fromJson("[10, 20, 31]", type);
-    assertThat(target.size()).isEqualTo(3);
-    assertThat(target.get(0)).isEqualTo(10);
-    assertThat(target.get(1)).isEqualTo(20);
-    assertThat(target.get(2)).isEqualTo(31);
+    assertEquals(3, target.size());
+    assertEquals(10, target.get(0).intValue());
+    assertEquals(20, target.get(1).intValue());
+    assertEquals(31, target.get(2).intValue());
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("[10,20,31]");
+    assertEquals("[10,20,31]", json);
   }
 
   @Test
   public void testStack() {
-    Type type = new TypeToken<Stack<Integer>>() {}.getType();
+    Type type = new TypeToken<Stack<Integer>>(){}.getType();
     Stack<Integer> target = gson.fromJson("[11, 13, 17]", type);
-    assertThat(target.size()).isEqualTo(3);
+    assertEquals(3, target.size());
     String json = gson.toJson(target);
-    assertThat(target.pop()).isEqualTo(17);
-    assertThat(target.pop()).isEqualTo(13);
-    assertThat(target.pop()).isEqualTo(11);
-    assertThat(json).isEqualTo("[11,13,17]");
-  }
-
-  private static class CollectionWithoutNoArgsConstructor<E> extends AbstractCollection<E> {
-    // Remove implicit no-args constructor
-    CollectionWithoutNoArgsConstructor(int unused) {}
-
-    @Override
-    public boolean add(E e) {
-      throw new AssertionError("not used by test");
-    }
-
-    @Override
-    public Iterator<E> iterator() {
-      return Collections.emptyIterator();
-    }
-
-    @Override
-    public int size() {
-      return 0;
-    }
-  }
-
-  /**
-   * Tests that when a custom Collection class without no-args constructor is deserialized, Gson
-   * does not use JDK Unsafe to create an instance, since that likely leads to a broken Collection
-   * instance.
-   */
-  @Test
-  public void testCollectionWithoutNoArgsConstructor() {
-    var collectionType = new TypeToken<CollectionWithoutNoArgsConstructor<String>>() {};
-    JsonIOException e =
-        assertThrows(JsonIOException.class, () -> gson.fromJson("[]", collectionType));
-    assertThat(e)
-        .hasMessageThat()
-        .isEqualTo(
-            "Unable to create instance of "
-                + CollectionWithoutNoArgsConstructor.class
-                + "; Register an InstanceCreator or a TypeAdapter for this type.");
-
-    // But serialization should work fine
-    assertThat(gson.toJson(new CollectionWithoutNoArgsConstructor<>(0))).isEqualTo("[]");
-
-    // Deserialization should work when registering custom creator
-    gson =
-        new GsonBuilder()
-            .registerTypeAdapter(
-                CollectionWithoutNoArgsConstructor.class,
-                (InstanceCreator<CollectionWithoutNoArgsConstructor<?>>)
-                    type -> new CollectionWithoutNoArgsConstructor<>(0))
-            .create();
-    var collection = gson.fromJson("[]", collectionType);
-    assertThat(collection).isInstanceOf(CollectionWithoutNoArgsConstructor.class);
+    assertEquals(17, target.pop().intValue());
+    assertEquals(13, target.pop().intValue());
+    assertEquals(11, target.pop().intValue());
+    assertEquals("[11,13,17]", json);
   }
 
   @Test
@@ -237,7 +181,7 @@ public class CollectionTest {
     String expected = "[\"foo\",null,\"bar\"]";
     Type typeOfList = new TypeToken<List<String>>() {}.getType();
     String json = gson.toJson(list, typeOfList);
-    assertThat(json).isEqualTo(expected);
+    assertEquals(expected, json);
   }
 
   @Test
@@ -250,7 +194,7 @@ public class CollectionTest {
     Type expectedType = new TypeToken<List<String>>() {}.getType();
     List<String> target = gson.fromJson(json, expectedType);
     for (int i = 0; i < expected.size(); ++i) {
-      assertThat(target.get(i)).isEqualTo(expected.get(i));
+      assertEquals(expected.get(i), target.get(i));
     }
   }
 
@@ -259,10 +203,10 @@ public class CollectionTest {
     List<Object> target = new ArrayList<>();
     target.add("Hello");
     target.add("World");
-    assertThat(gson.toJson(target)).isEqualTo("[\"Hello\",\"World\"]");
+    assertEquals("[\"Hello\",\"World\"]", gson.toJson(target));
 
     Type type = new TypeToken<List<Object>>() {}.getType();
-    assertThat(gson.toJson(target, type)).isEqualTo("[\"Hello\",\"World\"]");
+    assertEquals("[\"Hello\",\"World\"]", gson.toJson(target, type));
   }
 
   @Test
@@ -271,10 +215,10 @@ public class CollectionTest {
     target.add("Hello");
     target.add(null);
     target.add("World");
-    assertThat(gson.toJson(target)).isEqualTo("[\"Hello\",null,\"World\"]");
+    assertEquals("[\"Hello\",null,\"World\"]", gson.toJson(target));
 
     Type type = new TypeToken<List<Object>>() {}.getType();
-    assertThat(gson.toJson(target, type)).isEqualTo("[\"Hello\",null,\"World\"]");
+    assertEquals("[\"Hello\",null,\"World\"]", gson.toJson(target, type));
   }
 
   @Test
@@ -282,7 +226,7 @@ public class CollectionTest {
     List<String> target = new ArrayList<>();
     target.add("Hello");
     target.add("World");
-    assertThat(gson.toJson(target)).isEqualTo("[\"Hello\",\"World\"]");
+    assertEquals("[\"Hello\",\"World\"]", gson.toJson(target));
   }
 
   @Test
@@ -294,26 +238,27 @@ public class CollectionTest {
     target.add(objB);
 
     String result = gson.toJson(target);
-    assertThat(result).startsWith("[");
-    assertThat(result).endsWith("]");
+    assertTrue(result.startsWith("["));
+    assertTrue(result.endsWith("]"));
     for (BagOfPrimitives obj : target) {
-      assertThat(result).contains(obj.getExpectedJson());
+      assertTrue(result.contains(obj.getExpectedJson()));
     }
   }
 
   @Test
   public void testCollectionOfStringsDeserialization() {
     String json = "[\"Hello\",\"World\"]";
-    Type collectionType = new TypeToken<Collection<String>>() {}.getType();
+    Type collectionType = new TypeToken<Collection<String>>() { }.getType();
     Collection<String> target = gson.fromJson(json, collectionType);
 
-    assertThat(target).containsExactly("Hello", "World").inOrder();
+    assertTrue(target.contains("Hello"));
+    assertTrue(target.contains("World"));
   }
 
   @Test
   public void testRawCollectionOfIntegersSerialization() {
     Collection<Integer> target = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8, 9);
-    assertThat(gson.toJson(target)).isEqualTo("[1,2,3,4,5,6,7,8,9]");
+    assertEquals("[1,2,3,4,5,6,7,8,9]", gson.toJson(target));
   }
 
   @Test
@@ -321,21 +266,20 @@ public class CollectionTest {
     BagOfPrimitives bag1 = new BagOfPrimitives();
     Collection<?> target = Arrays.asList(bag1, bag1, "test");
     String json = gson.toJson(target);
-    assertThat(json).contains(bag1.getExpectedJson());
+    assertTrue(json.contains(bag1.getExpectedJson()));
   }
 
   @Test
-  public void testRawCollectionDeserializationNotAllowed() {
+  public void testRawCollectionDeserializationNotAlllowed() {
     String json = "[0,1,2,3,4,5,6,7,8,9]";
     Collection<?> integers = gson.fromJson(json, Collection.class);
     // JsonReader converts numbers to double by default so we need a floating point comparison
-    assertThat(integers)
-        .containsExactly(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0)
-        .inOrder();
+    assertEquals(Arrays.asList(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), integers);
 
     json = "[\"Hello\", \"World\"]";
     Collection<?> strings = gson.fromJson(json, Collection.class);
-    assertThat(strings).containsExactly("Hello", "World").inOrder();
+    assertTrue(strings.contains("Hello"));
+    assertTrue(strings.contains("World"));
   }
 
   @Test
@@ -343,38 +287,40 @@ public class CollectionTest {
     BagOfPrimitives bag = new BagOfPrimitives(10, 20, false, "stringValue");
     String json = '[' + bag.getExpectedJson() + ',' + bag.getExpectedJson() + ']';
     Collection<?> target = gson.fromJson(json, Collection.class);
-    assertThat(target.size()).isEqualTo(2);
+    assertEquals(2, target.size());
     for (Object bag1 : target) {
       // Gson 2.0 converts raw objects into maps
       @SuppressWarnings("unchecked")
-      Map<String, Object> map = (Map<String, Object>) bag1;
-      assertThat(map.values()).containsExactly(10.0, 20.0, false, "stringValue");
+      Map<String, Object> values = (Map<String, Object>) bag1;
+      assertTrue(values.containsValue(10.0));
+      assertTrue(values.containsValue(20.0));
+      assertTrue(values.containsValue("stringValue"));
     }
   }
 
   @Test
-  public void testWildcardPrimitiveCollectionSerilaization() {
+  public void testWildcardPrimitiveCollectionSerilaization() throws Exception {
     Collection<? extends Integer> target = Arrays.asList(1, 2, 3, 4, 5, 6, 7, 8, 9);
-    Type collectionType = new TypeToken<Collection<? extends Integer>>() {}.getType();
+    Type collectionType = new TypeToken<Collection<? extends Integer>>() { }.getType();
     String json = gson.toJson(target, collectionType);
-    assertThat(json).isEqualTo("[1,2,3,4,5,6,7,8,9]");
+    assertEquals("[1,2,3,4,5,6,7,8,9]", json);
 
     json = gson.toJson(target);
-    assertThat(json).isEqualTo("[1,2,3,4,5,6,7,8,9]");
+    assertEquals("[1,2,3,4,5,6,7,8,9]", json);
   }
 
   @Test
-  public void testWildcardPrimitiveCollectionDeserilaization() {
+  public void testWildcardPrimitiveCollectionDeserilaization() throws Exception {
     String json = "[1,2,3,4,5,6,7,8,9]";
-    Type collectionType = new TypeToken<Collection<? extends Integer>>() {}.getType();
+    Type collectionType = new TypeToken<Collection<? extends Integer>>() { }.getType();
     Collection<? extends Integer> target = gson.fromJson(json, collectionType);
-    assertThat(target.size()).isEqualTo(9);
-    assertThat(target).contains(1);
-    assertThat(target).contains(2);
+    assertEquals(9, target.size());
+    assertTrue(target.contains(1));
+    assertTrue(target.contains(9));
   }
 
   @Test
-  public void testWildcardCollectionField() {
+  public void testWildcardCollectionField() throws Exception {
     Collection<BagOfPrimitives> collection = new ArrayList<>();
     BagOfPrimitives objA = new BagOfPrimitives(3L, 1, true, "blah");
     BagOfPrimitives objB = new BagOfPrimitives(2L, 6, false, "blahB");
@@ -383,14 +329,14 @@ public class CollectionTest {
 
     ObjectWithWildcardCollection target = new ObjectWithWildcardCollection(collection);
     String json = gson.toJson(target);
-    assertThat(json).contains(objA.getExpectedJson());
-    assertThat(json).contains(objB.getExpectedJson());
+    assertTrue(json.contains(objA.getExpectedJson()));
+    assertTrue(json.contains(objB.getExpectedJson()));
 
     target = gson.fromJson(json, ObjectWithWildcardCollection.class);
     Collection<? extends BagOfPrimitives> deserializedCollection = target.getCollection();
-    assertThat(deserializedCollection.size()).isEqualTo(2);
-    assertThat(deserializedCollection).contains(objA);
-    assertThat(deserializedCollection).contains(objB);
+    assertEquals(2, deserializedCollection.size());
+    assertTrue(deserializedCollection.contains(objA));
+    assertTrue(deserializedCollection.contains(objB));
   }
 
   @Test
@@ -399,24 +345,24 @@ public class CollectionTest {
     object.longs.add(1L);
     object.longs.add(3L);
     String json = gson.toJson(object, HasArrayListField.class);
-    assertThat(json).isEqualTo("{\"longs\":[1,3]}");
+    assertEquals("{\"longs\":[1,3]}", json);
     HasArrayListField copy = gson.fromJson("{\"longs\":[1,3]}", HasArrayListField.class);
-    assertThat(copy.longs).isEqualTo(Arrays.asList(1L, 3L));
+    assertEquals(Arrays.asList(1L, 3L), copy.longs);
   }
 
   @Test
   public void testUserCollectionTypeAdapter() {
     Type listOfString = new TypeToken<List<String>>() {}.getType();
-    Object stringListSerializer =
-        new JsonSerializer<List<String>>() {
-          @Override
-          public JsonElement serialize(
-              List<String> src, Type typeOfSrc, JsonSerializationContext context) {
-            return new JsonPrimitive(src.get(0) + ";" + src.get(1));
-          }
-        };
-    Gson gson = new GsonBuilder().registerTypeAdapter(listOfString, stringListSerializer).create();
-    assertThat(gson.toJson(Arrays.asList("ab", "cd"), listOfString)).isEqualTo("\"ab;cd\"");
+    Object stringListSerializer = new JsonSerializer<List<String>>() {
+      @Override public JsonElement serialize(List<String> src, Type typeOfSrc,
+          JsonSerializationContext context) {
+        return new JsonPrimitive(src.get(0) + ";" + src.get(1));
+      }
+    };
+    Gson gson = new GsonBuilder()
+        .registerTypeAdapter(listOfString, stringListSerializer)
+        .create();
+    assertEquals("\"ab;cd\"", gson.toJson(Arrays.asList("ab", "cd"), listOfString));
   }
 
   static class HasArrayListField {
@@ -429,9 +375,9 @@ public class CollectionTest {
     for (Iterator<?> iterator = collection.iterator(); iterator.hasNext(); ++i) {
       Object obj = iterator.next();
       if (obj instanceof Integer) {
-        ints[i] = (Integer) obj;
+        ints[i] = ((Integer)obj).intValue();
       } else if (obj instanceof Long) {
-        ints[i] = ((Long) obj).intValue();
+        ints[i] = ((Long)obj).intValue();
       }
     }
     return ints;
@@ -440,65 +386,58 @@ public class CollectionTest {
   private static class ObjectWithWildcardCollection {
     private final Collection<? extends BagOfPrimitives> collection;
 
-    ObjectWithWildcardCollection(Collection<? extends BagOfPrimitives> collection) {
+    public ObjectWithWildcardCollection(Collection<? extends BagOfPrimitives> collection) {
       this.collection = collection;
     }
 
-    Collection<? extends BagOfPrimitives> getCollection() {
+    public Collection<? extends BagOfPrimitives> getCollection() {
       return collection;
     }
   }
 
   private static class Entry {
     int value;
-
     Entry(int value) {
       this.value = value;
     }
   }
-
   @Test
   public void testSetSerialization() {
     Set<Entry> set = new HashSet<>();
     set.add(new Entry(1));
     set.add(new Entry(2));
     String json = gson.toJson(set);
-    assertThat(json).contains("1");
-    assertThat(json).contains("2");
+    assertTrue(json.contains("1"));
+    assertTrue(json.contains("2"));
   }
-
   @Test
   public void testSetDeserialization() {
     String json = "[{value:1},{value:2}]";
     Type type = new TypeToken<Set<Entry>>() {}.getType();
     Set<Entry> set = gson.fromJson(json, type);
-    assertThat(set.size()).isEqualTo(2);
+    assertEquals(2, set.size());
     for (Entry entry : set) {
-      assertThat(entry.value).isAnyOf(1, 2);
+      assertTrue(entry.value == 1 || entry.value == 2);
     }
   }
 
-  private static class BigClass {
-    private Map<String, ? extends List<SmallClass>> inBig;
-  }
+  private class BigClass { private Map<String, ? extends List<SmallClass>> inBig; }
 
-  private static class SmallClass {
-    private String inSmall;
-  }
+  private class SmallClass { private String inSmall; }
 
   @Test
   public void testIssue1107() {
-    String json =
-        "{\n"
-            + "  \"inBig\": {\n"
-            + "    \"key\": [\n"
-            + "      { \"inSmall\": \"hello\" }\n"
-            + "    ]\n"
-            + "  }\n"
-            + "}";
+    String json = "{\n" +
+            "  \"inBig\": {\n" +
+            "    \"key\": [\n" +
+            "      { \"inSmall\": \"hello\" }\n" +
+            "    ]\n" +
+            "  }\n" +
+            "}";
     BigClass bigClass = new Gson().fromJson(json, BigClass.class);
     SmallClass small = bigClass.inBig.get("key").get(0);
-    assertThat(small).isNotNull();
-    assertThat(small.inSmall).isEqualTo("hello");
+    assertNotNull(small);
+    assertEquals("hello", small.inSmall);
   }
+
 }

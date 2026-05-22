@@ -1,22 +1,6 @@
-/*
- * Copyright (C) 2008 Google Inc.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.Gson;
 import org.junit.Before;
@@ -37,94 +21,94 @@ public class StringTest {
   }
 
   @Test
-  public void testStringValueSerialization() {
+  public void testStringValueSerialization() throws Exception {
     String value = "someRandomStringValue";
-    assertThat(gson.toJson(value)).isEqualTo('"' + value + '"');
+    assertEquals('"' + value + '"', gson.toJson(value));
   }
 
   @Test
-  public void testStringValueDeserialization() {
+  public void testStringValueDeserialization() throws Exception {
     String value = "someRandomStringValue";
     String actual = gson.fromJson("\"" + value + "\"", String.class);
-    assertThat(actual).isEqualTo(value);
+    assertEquals(value, actual);
   }
 
   @Test
-  public void testSingleQuoteInStringSerialization() {
+  public void testSingleQuoteInStringSerialization() throws Exception {
     String valueWithQuotes = "beforeQuote'afterQuote";
     String jsonRepresentation = gson.toJson(valueWithQuotes);
-    assertThat(gson.fromJson(jsonRepresentation, String.class)).isEqualTo(valueWithQuotes);
+    assertEquals(valueWithQuotes, gson.fromJson(jsonRepresentation, String.class));
   }
 
   @Test
-  public void testEscapedCtrlNInStringSerialization() {
+  public void testEscapedCtrlNInStringSerialization() throws Exception {
     String value = "a\nb";
     String json = gson.toJson(value);
-    assertThat(json).isEqualTo("\"a\\nb\"");
+    assertEquals("\"a\\nb\"", json);
   }
 
   @Test
-  public void testEscapedCtrlNInStringDeserialization() {
+  public void testEscapedCtrlNInStringDeserialization() throws Exception {
     String json = "'a\\nb'";
     String actual = gson.fromJson(json, String.class);
-    assertThat(actual).isEqualTo("a\nb");
+    assertEquals("a\nb", actual);
   }
 
   @Test
-  public void testEscapedCtrlRInStringSerialization() {
+  public void testEscapedCtrlRInStringSerialization() throws Exception {
     String value = "a\rb";
     String json = gson.toJson(value);
-    assertThat(json).isEqualTo("\"a\\rb\"");
+    assertEquals("\"a\\rb\"", json);
   }
 
   @Test
-  public void testEscapedCtrlRInStringDeserialization() {
+  public void testEscapedCtrlRInStringDeserialization() throws Exception {
     String json = "'a\\rb'";
     String actual = gson.fromJson(json, String.class);
-    assertThat(actual).isEqualTo("a\rb");
+    assertEquals("a\rb", actual);
   }
 
   @Test
-  public void testEscapedBackslashInStringSerialization() {
+  public void testEscapedBackslashInStringSerialization() throws Exception {
     String value = "a\\b";
     String json = gson.toJson(value);
-    assertThat(json).isEqualTo("\"a\\\\b\"");
+    assertEquals("\"a\\\\b\"", json);
   }
 
   @Test
-  public void testEscapedBackslashInStringDeserialization() {
+  public void testEscapedBackslashInStringDeserialization() throws Exception {
     String actual = gson.fromJson("'a\\\\b'", String.class);
-    assertThat(actual).isEqualTo("a\\b");
+    assertEquals("a\\b", actual);
   }
 
   @Test
-  public void testSingleQuoteInStringDeserialization() {
+  public void testSingleQuoteInStringDeserialization() throws Exception {
     String value = "beforeQuote'afterQuote";
     String actual = gson.fromJson("\"" + value + "\"", String.class);
-    assertThat(actual).isEqualTo(value);
+    assertEquals(value, actual);
   }
 
   @Test
-  public void testEscapingQuotesInStringSerialization() {
+  public void testEscapingQuotesInStringSerialization() throws Exception {
     String valueWithQuotes = "beforeQuote\"afterQuote";
     String jsonRepresentation = gson.toJson(valueWithQuotes);
     String target = gson.fromJson(jsonRepresentation, String.class);
-    assertThat(target).isEqualTo(valueWithQuotes);
+    assertEquals(valueWithQuotes, target);
   }
 
   @Test
-  public void testEscapingQuotesInStringDeserialization() {
+  public void testEscapingQuotesInStringDeserialization() throws Exception {
     String value = "beforeQuote\\\"afterQuote";
     String actual = gson.fromJson("\"" + value + "\"", String.class);
     String expected = "beforeQuote\"afterQuote";
-    assertThat(actual).isEqualTo(expected);
+    assertEquals(expected, actual);
   }
 
   @Test
-  public void testStringValueAsSingleElementArraySerialization() {
+  public void testStringValueAsSingleElementArraySerialization() throws Exception {
     String[] target = {"abc"};
-    assertThat(gson.toJson(target)).isEqualTo("[\"abc\"]");
-    assertThat(gson.toJson(target, String[].class)).isEqualTo("[\"abc\"]");
+    assertEquals("[\"abc\"]", gson.toJson(target));
+    assertEquals("[\"abc\"]", gson.toJson(target, String[].class));
   }
 
   @Test
@@ -132,46 +116,44 @@ public class StringTest {
     String value = "/";
     String json = "'\\/'";
     String actual = gson.fromJson(json, String.class);
-    assertThat(actual).isEqualTo(value);
+    assertEquals(value, actual);
   }
 
   /**
-   * Created in response to
-   * http://groups.google.com/group/google-gson/browse_thread/thread/2431d4a3d0d6cb23
+   * Created in response to http://groups.google.com/group/google-gson/browse_thread/thread/2431d4a3d0d6cb23
    */
   @Test
   public void testAssignmentCharSerialization() {
     String value = "abc=";
     String json = gson.toJson(value);
-    assertThat(json).isEqualTo("\"abc\\u003d\"");
+    assertEquals("\"abc\\u003d\"", json);
   }
 
   /**
-   * Created in response to
-   * http://groups.google.com/group/google-gson/browse_thread/thread/2431d4a3d0d6cb23
+   * Created in response to http://groups.google.com/group/google-gson/browse_thread/thread/2431d4a3d0d6cb23
    */
   @Test
   public void testAssignmentCharDeserialization() {
     String json = "\"abc=\"";
     String value = gson.fromJson(json, String.class);
-    assertThat(value).isEqualTo("abc=");
+    assertEquals("abc=", value);
 
-    json = "'abc\\u003d'";
+    json = "'abc\u003d'";
     value = gson.fromJson(json, String.class);
-    assertThat(value).isEqualTo("abc=");
+    assertEquals("abc=", value);
   }
 
   @Test
   public void testJavascriptKeywordsInStringSerialization() {
     String value = "null true false function";
     String json = gson.toJson(value);
-    assertThat(json).isEqualTo("\"" + value + "\"");
+    assertEquals("\"" + value + "\"", json);
   }
 
   @Test
   public void testJavascriptKeywordsInStringDeserialization() {
     String json = "'null true false function'";
     String value = gson.fromJson(json, String.class);
-    assertThat(json.substring(1, json.length() - 1)).isEqualTo(value);
+    assertEquals(json.substring(1, json.length() - 1), value);
   }
 }

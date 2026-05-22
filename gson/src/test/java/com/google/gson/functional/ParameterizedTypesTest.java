@@ -16,9 +16,9 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
-import com.google.common.base.Objects;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -56,124 +56,114 @@ public class ParameterizedTypesTest {
   }
 
   @Test
-  public void testParameterizedTypesSerialization() {
+  public void testParameterizedTypesSerialization() throws Exception {
     MyParameterizedType<Integer> src = new MyParameterizedType<>(10);
     Type typeOfSrc = new TypeToken<MyParameterizedType<Integer>>() {}.getType();
     String json = gson.toJson(src, typeOfSrc);
-    assertThat(json).isEqualTo(src.getExpectedJson());
+    assertEquals(src.getExpectedJson(), json);
   }
 
   @Test
-  public void testParameterizedTypeDeserialization() {
+  public void testParameterizedTypeDeserialization() throws Exception {
     BagOfPrimitives bag = new BagOfPrimitives();
     MyParameterizedType<BagOfPrimitives> expected = new MyParameterizedType<>(bag);
     Type expectedType = new TypeToken<MyParameterizedType<BagOfPrimitives>>() {}.getType();
     BagOfPrimitives bagDefaultInstance = new BagOfPrimitives();
-    Gson gson =
-        new GsonBuilder()
-            .registerTypeAdapter(
-                expectedType, new MyParameterizedTypeInstanceCreator<>(bagDefaultInstance))
-            .create();
+    Gson gson = new GsonBuilder().registerTypeAdapter(
+        expectedType, new MyParameterizedTypeInstanceCreator<>(bagDefaultInstance))
+        .create();
 
     String json = expected.getExpectedJson();
     MyParameterizedType<BagOfPrimitives> actual = gson.fromJson(json, expectedType);
-    assertThat(actual).isEqualTo(expected);
+    assertEquals(expected, actual);
   }
 
   @Test
-  public void testTypesWithMultipleParametersSerialization() {
+  public void testTypesWithMultipleParametersSerialization() throws Exception {
     MultiParameters<Integer, Float, Double, String, BagOfPrimitives> src =
         new MultiParameters<>(10, 1.0F, 2.1D, "abc", new BagOfPrimitives());
-    Type typeOfSrc =
-        new TypeToken<
-            MultiParameters<Integer, Float, Double, String, BagOfPrimitives>>() {}.getType();
+    Type typeOfSrc = new TypeToken<MultiParameters<Integer, Float, Double, String,
+        BagOfPrimitives>>() {}.getType();
     String json = gson.toJson(src, typeOfSrc);
-    String expected =
-        "{\"a\":10,\"b\":1.0,\"c\":2.1,\"d\":\"abc\","
-            + "\"e\":{\"longValue\":0,\"intValue\":0,\"booleanValue\":false,\"stringValue\":\"\"}}";
-    assertThat(json).isEqualTo(expected);
+    String expected = "{\"a\":10,\"b\":1.0,\"c\":2.1,\"d\":\"abc\","
+        + "\"e\":{\"longValue\":0,\"intValue\":0,\"booleanValue\":false,\"stringValue\":\"\"}}";
+    assertEquals(expected, json);
   }
 
   @Test
-  public void testTypesWithMultipleParametersDeserialization() {
-    Type typeOfTarget =
-        new TypeToken<
-            MultiParameters<Integer, Float, Double, String, BagOfPrimitives>>() {}.getType();
-    String json =
-        "{\"a\":10,\"b\":1.0,\"c\":2.1,\"d\":\"abc\","
-            + "\"e\":{\"longValue\":0,\"intValue\":0,\"booleanValue\":false,\"stringValue\":\"\"}}";
+  public void testTypesWithMultipleParametersDeserialization() throws Exception {
+    Type typeOfTarget = new TypeToken<MultiParameters<Integer, Float, Double, String,
+        BagOfPrimitives>>() {}.getType();
+    String json = "{\"a\":10,\"b\":1.0,\"c\":2.1,\"d\":\"abc\","
+        + "\"e\":{\"longValue\":0,\"intValue\":0,\"booleanValue\":false,\"stringValue\":\"\"}}";
     MultiParameters<Integer, Float, Double, String, BagOfPrimitives> target =
         gson.fromJson(json, typeOfTarget);
     MultiParameters<Integer, Float, Double, String, BagOfPrimitives> expected =
         new MultiParameters<>(10, 1.0F, 2.1D, "abc", new BagOfPrimitives());
-    assertThat(target).isEqualTo(expected);
+    assertEquals(expected, target);
   }
 
   @Test
   public void testParameterizedTypeWithCustomSerializer() {
     Type ptIntegerType = new TypeToken<MyParameterizedType<Integer>>() {}.getType();
     Type ptStringType = new TypeToken<MyParameterizedType<String>>() {}.getType();
-    Gson gson =
-        new GsonBuilder()
-            .registerTypeAdapter(ptIntegerType, new MyParameterizedTypeAdapter<Integer>())
-            .registerTypeAdapter(ptStringType, new MyParameterizedTypeAdapter<String>())
-            .create();
+    Gson gson = new GsonBuilder()
+        .registerTypeAdapter(ptIntegerType, new MyParameterizedTypeAdapter<Integer>())
+        .registerTypeAdapter(ptStringType, new MyParameterizedTypeAdapter<String>())
+        .create();
     MyParameterizedType<Integer> intTarget = new MyParameterizedType<>(10);
     String json = gson.toJson(intTarget, ptIntegerType);
-    assertThat(json).isEqualTo(MyParameterizedTypeAdapter.getExpectedJson(intTarget));
+    assertEquals(MyParameterizedTypeAdapter.<Integer>getExpectedJson(intTarget), json);
 
     MyParameterizedType<String> stringTarget = new MyParameterizedType<>("abc");
     json = gson.toJson(stringTarget, ptStringType);
-    assertThat(json).isEqualTo(MyParameterizedTypeAdapter.getExpectedJson(stringTarget));
+    assertEquals(MyParameterizedTypeAdapter.<String>getExpectedJson(stringTarget), json);
   }
 
   @Test
   public void testParameterizedTypesWithCustomDeserializer() {
     Type ptIntegerType = new TypeToken<MyParameterizedType<Integer>>() {}.getType();
     Type ptStringType = new TypeToken<MyParameterizedType<String>>() {}.getType();
-    Gson gson =
-        new GsonBuilder()
-            .registerTypeAdapter(ptIntegerType, new MyParameterizedTypeAdapter<Integer>())
-            .registerTypeAdapter(ptStringType, new MyParameterizedTypeAdapter<String>())
-            .registerTypeAdapter(ptStringType, new MyParameterizedTypeInstanceCreator<>(""))
-            .registerTypeAdapter(ptIntegerType, new MyParameterizedTypeInstanceCreator<>(0))
-            .create();
+    Gson gson = new GsonBuilder().registerTypeAdapter(
+        ptIntegerType, new MyParameterizedTypeAdapter<Integer>())
+        .registerTypeAdapter(ptStringType, new MyParameterizedTypeAdapter<String>())
+        .registerTypeAdapter(ptStringType, new MyParameterizedTypeInstanceCreator<>(""))
+        .registerTypeAdapter(ptIntegerType, new MyParameterizedTypeInstanceCreator<>(0))
+        .create();
 
     MyParameterizedType<Integer> src = new MyParameterizedType<>(10);
-    String json = MyParameterizedTypeAdapter.getExpectedJson(src);
+    String json = MyParameterizedTypeAdapter.<Integer>getExpectedJson(src);
     MyParameterizedType<Integer> intTarget = gson.fromJson(json, ptIntegerType);
-    assertThat(intTarget.value).isEqualTo(10);
+    assertEquals(10, intTarget.value.intValue());
 
     MyParameterizedType<String> srcStr = new MyParameterizedType<>("abc");
-    json = MyParameterizedTypeAdapter.getExpectedJson(srcStr);
+    json = MyParameterizedTypeAdapter.<String>getExpectedJson(srcStr);
     MyParameterizedType<String> stringTarget = gson.fromJson(json, ptStringType);
-    assertThat(stringTarget.value).isEqualTo("abc");
+    assertEquals("abc", stringTarget.value);
   }
 
   @Test
-  public void testParameterizedTypesWithWriterSerialization() {
+  public void testParameterizedTypesWithWriterSerialization() throws Exception {
     Writer writer = new StringWriter();
     MyParameterizedType<Integer> src = new MyParameterizedType<>(10);
     Type typeOfSrc = new TypeToken<MyParameterizedType<Integer>>() {}.getType();
     gson.toJson(src, typeOfSrc, writer);
-    assertThat(writer.toString()).isEqualTo(src.getExpectedJson());
+    assertEquals(src.getExpectedJson(), writer.toString());
   }
 
   @Test
-  public void testParameterizedTypeWithReaderDeserialization() {
+  public void testParameterizedTypeWithReaderDeserialization() throws Exception {
     BagOfPrimitives bag = new BagOfPrimitives();
     MyParameterizedType<BagOfPrimitives> expected = new MyParameterizedType<>(bag);
     Type expectedType = new TypeToken<MyParameterizedType<BagOfPrimitives>>() {}.getType();
     BagOfPrimitives bagDefaultInstance = new BagOfPrimitives();
-    Gson gson =
-        new GsonBuilder()
-            .registerTypeAdapter(
-                expectedType, new MyParameterizedTypeInstanceCreator<>(bagDefaultInstance))
-            .create();
+    Gson gson = new GsonBuilder().registerTypeAdapter(
+        expectedType, new MyParameterizedTypeInstanceCreator<>(bagDefaultInstance))
+        .create();
 
     Reader json = new StringReader(expected.getExpectedJson());
-    MyParameterizedType<BagOfPrimitives> actual = gson.fromJson(json, expectedType);
-    assertThat(actual).isEqualTo(expected);
+    MyParameterizedType<Integer> actual = gson.fromJson(json, expectedType);
+    assertEquals(expected, actual);
   }
 
   @SuppressWarnings("varargs")
@@ -183,9 +173,9 @@ public class ParameterizedTypesTest {
   }
 
   @Test
-  public void testVariableTypeFieldsAndGenericArraysSerialization() {
+  public void testVariableTypeFieldsAndGenericArraysSerialization() throws Exception {
     Integer obj = 0;
-    Integer[] array = {1, 2, 3};
+    Integer[] array = { 1, 2, 3 };
     List<Integer> list = new ArrayList<>();
     list.add(4);
     list.add(5);
@@ -196,13 +186,13 @@ public class ParameterizedTypesTest {
         new ObjectWithTypeVariables<>(obj, array, list, arrayOfLists, list, arrayOfLists);
     String json = gson.toJson(objToSerialize, typeOfSrc);
 
-    assertThat(json).isEqualTo(objToSerialize.getExpectedJson());
+    assertEquals(objToSerialize.getExpectedJson(), json);
   }
 
   @Test
-  public void testVariableTypeFieldsAndGenericArraysDeserialization() {
+  public void testVariableTypeFieldsAndGenericArraysDeserialization() throws Exception {
     Integer obj = 0;
-    Integer[] array = {1, 2, 3};
+    Integer[] array = { 1, 2, 3 };
     List<Integer> list = new ArrayList<>();
     list.add(4);
     list.add(5);
@@ -214,23 +204,23 @@ public class ParameterizedTypesTest {
     String json = gson.toJson(objToSerialize, typeOfSrc);
     ObjectWithTypeVariables<Integer> objAfterDeserialization = gson.fromJson(json, typeOfSrc);
 
-    assertThat(json).isEqualTo(objAfterDeserialization.getExpectedJson());
+    assertEquals(objAfterDeserialization.getExpectedJson(), json);
   }
 
   @Test
-  public void testVariableTypeDeserialization() {
+  public void testVariableTypeDeserialization() throws Exception {
     Type typeOfSrc = new TypeToken<ObjectWithTypeVariables<Integer>>() {}.getType();
     ObjectWithTypeVariables<Integer> objToSerialize =
         new ObjectWithTypeVariables<>(0, null, null, null, null, null);
     String json = gson.toJson(objToSerialize, typeOfSrc);
     ObjectWithTypeVariables<Integer> objAfterDeserialization = gson.fromJson(json, typeOfSrc);
 
-    assertThat(json).isEqualTo(objAfterDeserialization.getExpectedJson());
+    assertEquals(objAfterDeserialization.getExpectedJson(), json);
   }
 
   @Test
-  public void testVariableTypeArrayDeserialization() {
-    Integer[] array = {1, 2, 3};
+  public void testVariableTypeArrayDeserialization() throws Exception {
+    Integer[] array = { 1, 2, 3 };
 
     Type typeOfSrc = new TypeToken<ObjectWithTypeVariables<Integer>>() {}.getType();
     ObjectWithTypeVariables<Integer> objToSerialize =
@@ -238,11 +228,11 @@ public class ParameterizedTypesTest {
     String json = gson.toJson(objToSerialize, typeOfSrc);
     ObjectWithTypeVariables<Integer> objAfterDeserialization = gson.fromJson(json, typeOfSrc);
 
-    assertThat(json).isEqualTo(objAfterDeserialization.getExpectedJson());
+    assertEquals(objAfterDeserialization.getExpectedJson(), json);
   }
 
   @Test
-  public void testParameterizedTypeWithVariableTypeDeserialization() {
+  public void testParameterizedTypeWithVariableTypeDeserialization() throws Exception {
     List<Integer> list = new ArrayList<>();
     list.add(4);
     list.add(5);
@@ -253,11 +243,11 @@ public class ParameterizedTypesTest {
     String json = gson.toJson(objToSerialize, typeOfSrc);
     ObjectWithTypeVariables<Integer> objAfterDeserialization = gson.fromJson(json, typeOfSrc);
 
-    assertThat(json).isEqualTo(objAfterDeserialization.getExpectedJson());
+    assertEquals(objAfterDeserialization.getExpectedJson(), json);
   }
 
   @Test
-  public void testParameterizedTypeGenericArraysSerialization() {
+  public void testParameterizedTypeGenericArraysSerialization() throws Exception {
     List<Integer> list = new ArrayList<>();
     list.add(1);
     list.add(2);
@@ -267,11 +257,11 @@ public class ParameterizedTypesTest {
     ObjectWithTypeVariables<Integer> objToSerialize =
         new ObjectWithTypeVariables<>(null, null, null, arrayOfLists, null, null);
     String json = gson.toJson(objToSerialize, typeOfSrc);
-    assertThat(json).isEqualTo("{\"arrayOfListOfTypeParameters\":[[1,2],[1,2]]}");
+    assertEquals("{\"arrayOfListOfTypeParameters\":[[1,2],[1,2]]}", json);
   }
 
   @Test
-  public void testParameterizedTypeGenericArraysDeserialization() {
+  public void testParameterizedTypeGenericArraysDeserialization() throws Exception {
     List<Integer> list = new ArrayList<>();
     list.add(1);
     list.add(2);
@@ -283,7 +273,7 @@ public class ParameterizedTypesTest {
     String json = gson.toJson(objToSerialize, typeOfSrc);
     ObjectWithTypeVariables<Integer> objAfterDeserialization = gson.fromJson(json, typeOfSrc);
 
-    assertThat(json).isEqualTo(objAfterDeserialization.getExpectedJson());
+    assertEquals(objAfterDeserialization.getExpectedJson(), json);
   }
 
   /**
@@ -305,13 +295,8 @@ public class ParameterizedTypesTest {
       this(null, null, null, null, null, null);
     }
 
-    ObjectWithTypeVariables(
-        T obj,
-        T[] array,
-        List<T> list,
-        List<T>[] arrayOfList,
-        List<? extends T> wildcardList,
-        List<? extends T>[] arrayOfWildcardList) {
+    public ObjectWithTypeVariables(T obj, T[] array, List<T> list, List<T>[] arrayOfList,
+        List<? extends T> wildcardList, List<? extends T>[] arrayOfWildcardList) {
       this.typeParameterObj = obj;
       this.typeParameterArray = array;
       this.listOfTypeParameters = list;
@@ -320,7 +305,7 @@ public class ParameterizedTypesTest {
       this.arrayOfListOfWildcardTypeParameters = arrayOfWildcardList;
     }
 
-    String getExpectedJson() {
+    public String getExpectedJson() {
       StringBuilder sb = new StringBuilder().append("{");
 
       boolean needsComma = false;
@@ -410,22 +395,21 @@ public class ParameterizedTypesTest {
       }
     }
 
-    String toString(T obj) {
+    public String toString(T obj) {
       return obj.toString();
     }
   }
 
-  private static final class MultiParameters<A, B, C, D, E> {
+  private static class MultiParameters<A, B, C, D, E> {
     A a;
     B b;
     C c;
     D d;
     E e;
-
     // For use by Gson
     @SuppressWarnings("unused")
-    private MultiParameters() {}
-
+    private MultiParameters() {
+    }
     MultiParameters(A a, B b, C c, D d, E e) {
       super();
       this.a = a;
@@ -434,10 +418,9 @@ public class ParameterizedTypesTest {
       this.d = d;
       this.e = e;
     }
-
     @Override
     public int hashCode() {
-      int prime = 31;
+      final int prime = 31;
       int result = 1;
       result = prime * result + ((a == null) ? 0 : a.hashCode());
       result = prime * result + ((b == null) ? 0 : b.hashCode());
@@ -446,21 +429,55 @@ public class ParameterizedTypesTest {
       result = prime * result + ((e == null) ? 0 : e.hashCode());
       return result;
     }
-
     @Override
-    public boolean equals(Object o) {
-      if (this == o) {
+    @SuppressWarnings("unchecked")
+    public boolean equals(Object obj) {
+      if (this == obj) {
         return true;
       }
-      if (!(o instanceof MultiParameters<?, ?, ?, ?, ?>)) {
+      if (obj == null) {
         return false;
       }
-      MultiParameters<?, ?, ?, ?, ?> that = (MultiParameters<?, ?, ?, ?, ?>) o;
-      return Objects.equal(a, that.a)
-          && Objects.equal(b, that.b)
-          && Objects.equal(c, that.c)
-          && Objects.equal(d, that.d)
-          && Objects.equal(e, that.e);
+      if (getClass() != obj.getClass()) {
+        return false;
+      }
+      MultiParameters<A, B, C, D, E> other = (MultiParameters<A, B, C, D, E>) obj;
+      if (a == null) {
+        if (other.a != null) {
+          return false;
+        }
+      } else if (!a.equals(other.a)) {
+        return false;
+      }
+      if (b == null) {
+        if (other.b != null) {
+          return false;
+        }
+      } else if (!b.equals(other.b)) {
+        return false;
+      }
+      if (c == null) {
+        if (other.c != null) {
+          return false;
+        }
+      } else if (!c.equals(other.c)) {
+        return false;
+      }
+      if (d == null) {
+        if (other.d != null) {
+          return false;
+        }
+      } else if (!d.equals(other.d)) {
+        return false;
+      }
+      if (e == null) {
+        if (other.e != null) {
+          return false;
+        }
+      } else if (!e.equals(other.e)) {
+        return false;
+      }
+      return true;
     }
   }
 
@@ -469,17 +486,16 @@ public class ParameterizedTypesTest {
     @SuppressWarnings("unused")
     int q = 10;
   }
-
   private static class MyQuantity extends Quantity {
     @SuppressWarnings("unused")
     int q2 = 20;
   }
-
-  private interface Measurable<T> {}
-
-  private interface Field<T> {}
-
-  private interface Immutable {}
+  private interface Measurable<T> {
+  }
+  private interface Field<T> {
+  }
+  private interface Immutable {
+  }
 
   public static final class Amount<Q extends Quantity>
       implements Measurable<Q>, Field<Amount<?>>, Serializable, Immutable {
@@ -492,8 +508,8 @@ public class ParameterizedTypesTest {
   public void testDeepParameterizedTypeSerialization() {
     Amount<MyQuantity> amount = new Amount<>();
     String json = gson.toJson(amount);
-    assertThat(json).contains("value");
-    assertThat(json).contains("30");
+    assertTrue(json.contains("value"));
+    assertTrue(json.contains("30"));
   }
 
   @Test
@@ -501,21 +517,20 @@ public class ParameterizedTypesTest {
     String json = "{value:30}";
     Type type = new TypeToken<Amount<MyQuantity>>() {}.getType();
     Amount<MyQuantity> amount = gson.fromJson(json, type);
-    assertThat(amount.value).isEqualTo(30);
+    assertEquals(30, amount.value);
   }
-
   // End: tests to reproduce issue 103
 
   private static void assertCorrectlyDeserialized(Object object) {
     @SuppressWarnings("unchecked")
     List<Quantity> list = (List<Quantity>) object;
-    assertThat(list.size()).isEqualTo(1);
-    assertThat(list.get(0).q).isEqualTo(4);
+    assertEquals(1, list.size());
+    assertEquals(4, list.get(0).q);
   }
 
   @Test
   public void testGsonFromJsonTypeToken() {
-    TypeToken<List<Quantity>> typeToken = new TypeToken<>() {};
+    TypeToken<List<Quantity>> typeToken = new TypeToken<List<Quantity>>() {};
     Type type = typeToken.getType();
 
     {

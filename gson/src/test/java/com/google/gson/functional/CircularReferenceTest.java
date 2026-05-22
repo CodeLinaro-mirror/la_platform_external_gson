@@ -15,10 +15,11 @@
  */
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.fail;
 
-import com.google.common.base.Throwables;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -31,7 +32,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import org.junit.Before;
 import org.junit.Test;
-import org.junit.function.ThrowingRunnable;
 
 /**
  * Functional tests related to circular reference detection and error reporting.
@@ -48,84 +48,76 @@ public class CircularReferenceTest {
   }
 
   @Test
-  public void testCircularSerialization() {
+  public void testCircularSerialization() throws Exception {
     ContainsReferenceToSelfType a = new ContainsReferenceToSelfType();
     ContainsReferenceToSelfType b = new ContainsReferenceToSelfType();
     a.children.add(b);
     b.children.add(a);
-    // Circular types should not get printed
-    assertThrowsStackOverflow(() -> gson.toJson(a));
+    try {
+      gson.toJson(a);
+      fail("Circular types should not get printed!");
+    } catch (StackOverflowError expected) {
+    }
   }
 
   @Test
-  public void testSelfReferenceIgnoredInSerialization() {
+  public void testSelfReferenceIgnoredInSerialization() throws Exception {
     ClassOverridingEquals objA = new ClassOverridingEquals();
     objA.ref = objA;
 
     String json = gson.toJson(objA);
-    assertThat(json).doesNotContain("ref"); // self-reference is ignored
+    assertFalse(json.contains("ref")); // self-reference is ignored
   }
 
   @Test
-  public void testSelfReferenceArrayFieldSerialization() {
+  public void testSelfReferenceArrayFieldSerialization() throws Exception {
     ClassWithSelfReferenceArray objA = new ClassWithSelfReferenceArray();
-    objA.children = new ClassWithSelfReferenceArray[] {objA};
+    objA.children = new ClassWithSelfReferenceArray[]{objA};
 
-    // Circular reference to self can not be serialized
-    assertThrowsStackOverflow(() -> gson.toJson(objA));
+    try {
+      gson.toJson(objA);
+      fail("Circular reference to self can not be serialized!");
+    } catch (StackOverflowError expected) {
+    }
   }
 
   @Test
-  public void testSelfReferenceCustomHandlerSerialization() {
+  public void testSelfReferenceCustomHandlerSerialization() throws Exception {
     ClassWithSelfReference obj = new ClassWithSelfReference();
     obj.child = obj;
-    Gson gson =
-        new GsonBuilder()
-            .registerTypeAdapter(
-                ClassWithSelfReference.class,
-                new JsonSerializer<ClassWithSelfReference>() {
-                  @Override
-                  public JsonElement serialize(
-                      ClassWithSelfReference src,
-                      Type typeOfSrc,
-                      JsonSerializationContext context) {
-                    JsonObject obj = new JsonObject();
-                    obj.addProperty("property", "value");
-                    obj.add("child", context.serialize(src.child));
-                    return obj;
-                  }
-                })
-            .create();
-
-    // Circular reference to self can not be serialized
-    assertThrowsStackOverflow(() -> gson.toJson(obj));
-  }
-
-  /** Asserts that a {@link StackOverflowError} is thrown. */
-  private static void assertThrowsStackOverflow(ThrowingRunnable runnable) {
-    // Obtain the root cause because the StackOverflowError might occur in JDK code, and that might
-    // wrap it in another exception class, for example InternalError
-    Throwable t = assertThrows(Throwable.class, runnable);
-    assertThat(Throwables.getRootCause(t)).isInstanceOf(StackOverflowError.class);
+    Gson gson = new GsonBuilder().registerTypeAdapter(ClassWithSelfReference.class, new JsonSerializer<ClassWithSelfReference>() {
+      @Override public JsonElement serialize(ClassWithSelfReference src, Type typeOfSrc,
+          JsonSerializationContext context) {
+        JsonObject obj = new JsonObject();
+        obj.addProperty("property", "value");
+        obj.add("child", context.serialize(src.child));
+        return obj;
+      }
+    }).create();
+    try {
+      gson.toJson(obj);
+      fail("Circular reference to self can not be serialized!");
+    } catch (StackOverflowError expected) {
+    }
   }
 
   @Test
-  public void testDirectedAcyclicGraphSerialization() {
+  public void testDirectedAcyclicGraphSerialization() throws Exception {
     ContainsReferenceToSelfType a = new ContainsReferenceToSelfType();
     ContainsReferenceToSelfType b = new ContainsReferenceToSelfType();
     ContainsReferenceToSelfType c = new ContainsReferenceToSelfType();
     a.children.add(b);
     a.children.add(c);
     b.children.add(c);
-    assertThat(gson.toJson(a)).isNotNull();
+    assertNotNull(gson.toJson(a));
   }
 
   @Test
-  public void testDirectedAcyclicGraphDeserialization() {
+  public void testDirectedAcyclicGraphDeserialization() throws Exception {
     String json = "{\"children\":[{\"children\":[{\"children\":[]}]},{\"children\":[]}]}";
     ContainsReferenceToSelfType target = gson.fromJson(json, ContainsReferenceToSelfType.class);
-    assertThat(target).isNotNull();
-    assertThat(target.children).hasSize(2);
+    assertNotNull(target);
+    assertEquals(2, target.children.size());
   }
 
   private static class ContainsReferenceToSelfType {

@@ -16,7 +16,9 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
 import java.util.Currency;
@@ -24,7 +26,9 @@ import java.util.Properties;
 import org.junit.Before;
 import org.junit.Test;
 
-/** Functional test for Json serialization and deserialization for classes in java.util */
+/**
+ * Functional test for Json serialization and deserialization for classes in java.util
+ */
 public class JavaUtilTest {
   private Gson gson;
 
@@ -34,16 +38,16 @@ public class JavaUtilTest {
   }
 
   @Test
-  public void testCurrency() {
+  public void testCurrency() throws Exception {
     CurrencyHolder target = gson.fromJson("{'value':'USD'}", CurrencyHolder.class);
-    assertThat(target.value.getCurrencyCode()).isEqualTo("USD");
+    assertEquals("USD", target.value.getCurrencyCode());
     String json = gson.toJson(target);
-    assertThat(json).isEqualTo("{\"value\":\"USD\"}");
+    assertEquals("{\"value\":\"USD\"}", json);
 
     // null handling
     target = gson.fromJson("{'value':null}", CurrencyHolder.class);
-    assertThat(target.value).isNull();
-    assertThat(gson.toJson(target)).isEqualTo("{}");
+    assertNull(target.value);
+    assertEquals("{}", gson.toJson(target));
   }
 
   private static class CurrencyHolder {
@@ -53,10 +57,10 @@ public class JavaUtilTest {
   @Test
   public void testProperties() {
     Properties props = gson.fromJson("{'a':'v1','b':'v2'}", Properties.class);
-    assertThat(props.getProperty("a")).isEqualTo("v1");
-    assertThat(props.getProperty("b")).isEqualTo("v2");
+    assertEquals("v1", props.getProperty("a"));
+    assertEquals("v2", props.getProperty("b"));
     String json = gson.toJson(props);
-    assertThat(json).contains("\"a\":\"v1\"");
-    assertThat(json).contains("\"b\":\"v2\"");
+    assertTrue(json.contains("\"a\":\"v1\""));
+    assertTrue(json.contains("\"b\":\"v2\""));
   }
 }

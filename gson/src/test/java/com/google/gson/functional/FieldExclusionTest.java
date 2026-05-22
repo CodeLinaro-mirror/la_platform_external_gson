@@ -16,7 +16,7 @@
 
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -41,57 +41,55 @@ public class FieldExclusionTest {
   }
 
   @Test
-  public void testDefaultInnerClassExclusion() {
+  public void testDefaultInnerClassExclusion() throws Exception {
     Gson gson = new Gson();
     Outer.Inner target = outer.new Inner(VALUE);
     String result = gson.toJson(target);
-    assertThat(result).isEqualTo(target.toJson());
+    assertEquals(target.toJson(), result);
 
     gson = new GsonBuilder().create();
     target = outer.new Inner(VALUE);
     result = gson.toJson(target);
-    assertThat(result).isEqualTo(target.toJson());
+    assertEquals(target.toJson(), result);
   }
 
   @Test
-  public void testInnerClassExclusion() {
+  public void testInnerClassExclusion() throws Exception {
     Gson gson = new GsonBuilder().disableInnerClassSerialization().create();
     Outer.Inner target = outer.new Inner(VALUE);
     String result = gson.toJson(target);
-    assertThat(result).isEqualTo("null");
+    assertEquals("null", result);
   }
 
   @Test
-  public void testDefaultNestedStaticClassIncluded() {
+  public void testDefaultNestedStaticClassIncluded() throws Exception {
     Gson gson = new Gson();
     Outer.Inner target = outer.new Inner(VALUE);
     String result = gson.toJson(target);
-    assertThat(result).isEqualTo(target.toJson());
+    assertEquals(target.toJson(), result);
 
     gson = new GsonBuilder().create();
     target = outer.new Inner(VALUE);
     result = gson.toJson(target);
-    assertThat(result).isEqualTo(target.toJson());
+    assertEquals(target.toJson(), result);
   }
 
   private static class Outer {
-
-    @SuppressWarnings("ClassCanBeStatic")
     private class Inner extends NestedClass {
-      Inner(String value) {
+      public Inner(String value) {
         super(value);
       }
     }
+
   }
 
   private static class NestedClass {
     private final String value;
-
-    NestedClass(String value) {
+    public NestedClass(String value) {
       this.value = value;
     }
 
-    String toJson() {
+    public String toJson() {
       return "{\"value\":\"" + value + "\"}";
     }
   }

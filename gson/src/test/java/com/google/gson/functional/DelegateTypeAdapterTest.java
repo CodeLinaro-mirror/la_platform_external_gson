@@ -15,7 +15,7 @@
  */
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -44,7 +44,9 @@ public class DelegateTypeAdapterTest {
   @Before
   public void setUp() throws Exception {
     stats = new StatsTypeAdapterFactory();
-    gson = new GsonBuilder().registerTypeAdapterFactory(stats).create();
+    gson = new GsonBuilder()
+      .registerTypeAdapterFactory(stats)
+      .create();
   }
 
   @Test
@@ -54,31 +56,29 @@ public class DelegateTypeAdapterTest {
       bags.add(new BagOfPrimitives(i, i, i % 2 == 0, String.valueOf(i)));
     }
     String json = gson.toJson(bags);
-    List<BagOfPrimitives> unused =
-        gson.fromJson(json, new TypeToken<List<BagOfPrimitives>>() {}.getType());
+    bags = gson.fromJson(json, new TypeToken<List<BagOfPrimitives>>(){}.getType());
     // 11: 1 list object, and 10 entries. stats invoked on all 5 fields
-    assertThat(stats.numReads).isEqualTo(51);
-    assertThat(stats.numWrites).isEqualTo(51);
+    assertEquals(51, stats.numReads);
+    assertEquals(51, stats.numWrites);
   }
 
   @Test
   public void testDelegateInvokedOnStrings() {
     String[] bags = {"1", "2", "3", "4"};
     String json = gson.toJson(bags);
-    String[] unused = gson.fromJson(json, String[].class);
+    bags = gson.fromJson(json, String[].class);
     // 1 array object with 4 elements.
-    assertThat(stats.numReads).isEqualTo(5);
-    assertThat(stats.numWrites).isEqualTo(5);
+    assertEquals(5, stats.numReads);
+    assertEquals(5, stats.numWrites);
   }
 
   private static class StatsTypeAdapterFactory implements TypeAdapterFactory {
-    int numReads = 0;
-    int numWrites = 0;
+    public int numReads = 0;
+    public int numWrites = 0;
 
-    @Override
-    public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
-      TypeAdapter<T> delegate = gson.getDelegateAdapter(this, type);
-      return new TypeAdapter<>() {
+    @Override public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type) {
+      final TypeAdapter<T> delegate = gson.getDelegateAdapter(this, type);
+      return new TypeAdapter<T>() {
         @Override
         public void write(JsonWriter out, T value) throws IOException {
           ++numWrites;

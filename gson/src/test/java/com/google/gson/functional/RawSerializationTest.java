@@ -15,7 +15,7 @@
  */
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -42,14 +42,14 @@ public class RawSerializationTest {
   public void testCollectionOfPrimitives() {
     Collection<Integer> ints = Arrays.asList(1, 2, 3, 4, 5);
     String json = gson.toJson(ints);
-    assertThat(json).isEqualTo("[1,2,3,4,5]");
+    assertEquals("[1,2,3,4,5]", json);
   }
 
   @Test
   public void testCollectionOfObjects() {
     Collection<Foo> foos = Arrays.asList(new Foo(1), new Foo(2));
     String json = gson.toJson(foos);
-    assertThat(json).isEqualTo("[{\"b\":1},{\"b\":2}]");
+    assertEquals("[{\"b\":1},{\"b\":2}]", json);
   }
 
   @Test
@@ -58,10 +58,10 @@ public class RawSerializationTest {
     String expectedJson = "{\"t\":{\"b\":1}}";
     // Ensure that serialization works without specifying the type explicitly
     String json = gson.toJson(bar);
-    assertThat(json).isEqualTo(expectedJson);
+    assertEquals(expectedJson, json);
     // Ensure that serialization also works when the type is specified explicitly
-    json = gson.toJson(bar, new TypeToken<Bar<Foo>>() {}.getType());
-    assertThat(json).isEqualTo(expectedJson);
+    json = gson.toJson(bar, new TypeToken<Bar<Foo>>(){}.getType());
+    assertEquals(expectedJson, json);
   }
 
   @Test
@@ -70,10 +70,10 @@ public class RawSerializationTest {
     String expectedJson = "{\"t\":{\"t\":{\"b\":1}}}";
     // Ensure that serialization works without specifying the type explicitly
     String json = gson.toJson(bar);
-    assertThat(json).isEqualTo(expectedJson);
+    assertEquals(expectedJson, json);
     // Ensure that serialization also works when the type is specified explicitly
-    json = gson.toJson(bar, new TypeToken<Bar<Bar<Foo>>>() {}.getType());
-    assertThat(json).isEqualTo(expectedJson);
+    json = gson.toJson(bar, new TypeToken<Bar<Bar<Foo>>>(){}.getType());
+    assertEquals(expectedJson, json);
   }
 
   @Test
@@ -82,16 +82,15 @@ public class RawSerializationTest {
     String expectedJson = "{\"t\":{\"t\":{\"t\":{\"b\":1}}}}";
     // Ensure that serialization works without specifying the type explicitly
     String json = gson.toJson(bar);
-    assertThat(json).isEqualTo(expectedJson);
+    assertEquals(expectedJson, json);
     // Ensure that serialization also works when the type is specified explicitly
-    json = gson.toJson(bar, new TypeToken<Bar<Bar<Bar<Foo>>>>() {}.getType());
-    assertThat(json).isEqualTo(expectedJson);
+    json = gson.toJson(bar, new TypeToken<Bar<Bar<Bar<Foo>>>>(){}.getType());
+    assertEquals(expectedJson, json);
   }
 
   private static class Foo {
     @SuppressWarnings("unused")
     int b;
-
     Foo(int b) {
       this.b = b;
     }
@@ -100,7 +99,6 @@ public class RawSerializationTest {
   private static class Bar<T> {
     @SuppressWarnings("unused")
     T t;
-
     Bar(T t) {
       this.t = t;
     }

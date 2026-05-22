@@ -16,8 +16,10 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Modifier;
@@ -40,42 +42,46 @@ public class FieldAttributesTest {
     fieldAttributes = new FieldAttributes(Foo.class.getField("bar"));
   }
 
+  @SuppressWarnings("unused")
   @Test
-  public void testNullField() {
-    assertThrows(NullPointerException.class, () -> new FieldAttributes(null));
+  public void testNullField() throws Exception {
+    try {
+      new FieldAttributes(null);
+      fail("Field parameter can not be null");
+    } catch (NullPointerException expected) { }
   }
 
   @Test
-  public void testDeclaringClass() {
-    assertThat(fieldAttributes.getDeclaringClass()).isAssignableTo(Foo.class);
+  public void testDeclaringClass() throws Exception {
+    assertEquals(Foo.class, fieldAttributes.getDeclaringClass());
   }
 
   @Test
-  public void testModifiers() {
-    assertThat(fieldAttributes.hasModifier(Modifier.STATIC)).isFalse();
-    assertThat(fieldAttributes.hasModifier(Modifier.FINAL)).isFalse();
-    assertThat(fieldAttributes.hasModifier(Modifier.ABSTRACT)).isFalse();
-    assertThat(fieldAttributes.hasModifier(Modifier.VOLATILE)).isFalse();
-    assertThat(fieldAttributes.hasModifier(Modifier.PROTECTED)).isFalse();
+  public void testModifiers() throws Exception {
+    assertFalse(fieldAttributes.hasModifier(Modifier.STATIC));
+    assertFalse(fieldAttributes.hasModifier(Modifier.FINAL));
+    assertFalse(fieldAttributes.hasModifier(Modifier.ABSTRACT));
+    assertFalse(fieldAttributes.hasModifier(Modifier.VOLATILE));
+    assertFalse(fieldAttributes.hasModifier(Modifier.PROTECTED));
 
-    assertThat(fieldAttributes.hasModifier(Modifier.PUBLIC)).isTrue();
-    assertThat(fieldAttributes.hasModifier(Modifier.TRANSIENT)).isTrue();
+    assertTrue(fieldAttributes.hasModifier(Modifier.PUBLIC));
+    assertTrue(fieldAttributes.hasModifier(Modifier.TRANSIENT));
   }
 
   @Test
-  public void testName() {
-    assertThat(fieldAttributes.getName()).isEqualTo("bar");
+  public void testName() throws Exception {
+    assertEquals("bar", fieldAttributes.getName());
   }
 
   @Test
-  public void testDeclaredTypeAndClass() {
+  public void testDeclaredTypeAndClass() throws Exception {
     Type expectedType = new TypeToken<List<String>>() {}.getType();
-    assertThat(fieldAttributes.getDeclaredType()).isEqualTo(expectedType);
-    assertThat(fieldAttributes.getDeclaredClass()).isAssignableTo(List.class);
+    assertEquals(expectedType, fieldAttributes.getDeclaredType());
+    assertEquals(List.class, fieldAttributes.getDeclaredClass());
   }
 
   private static class Foo {
-    @SuppressWarnings({"unused", "EffectivelyPrivate"})
+    @SuppressWarnings("unused")
     public transient List<String> bar;
   }
 }

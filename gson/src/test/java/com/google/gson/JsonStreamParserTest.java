@@ -15,8 +15,10 @@
  */
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.EOFException;
 import java.util.NoSuchElementException;
@@ -39,67 +41,90 @@ public class JsonStreamParserTest {
   @Test
   public void testParseTwoStrings() {
     String actualOne = parser.next().getAsString();
-    assertThat(actualOne).isEqualTo("one");
+    assertEquals("one", actualOne);
     String actualTwo = parser.next().getAsString();
-    assertThat(actualTwo).isEqualTo("two");
+    assertEquals("two", actualTwo);
   }
 
   @Test
   public void testIterator() {
-    assertThat(parser.hasNext()).isTrue();
-    assertThat(parser.next().getAsString()).isEqualTo("one");
-    assertThat(parser.hasNext()).isTrue();
-    assertThat(parser.next().getAsString()).isEqualTo("two");
-    assertThat(parser.hasNext()).isFalse();
+    assertTrue(parser.hasNext());
+    assertEquals("one", parser.next().getAsString());
+    assertTrue(parser.hasNext());
+    assertEquals("two", parser.next().getAsString());
+    assertFalse(parser.hasNext());
   }
 
   @Test
-  public void testNoSideEffectForHasNext() {
-    assertThat(parser.hasNext()).isTrue();
-    assertThat(parser.hasNext()).isTrue();
-    assertThat(parser.hasNext()).isTrue();
-    assertThat(parser.next().getAsString()).isEqualTo("one");
+  public void testNoSideEffectForHasNext() throws Exception {
+    assertTrue(parser.hasNext());
+    assertTrue(parser.hasNext());
+    assertTrue(parser.hasNext());
+    assertEquals("one", parser.next().getAsString());
 
-    assertThat(parser.hasNext()).isTrue();
-    assertThat(parser.hasNext()).isTrue();
-    assertThat(parser.next().getAsString()).isEqualTo("two");
+    assertTrue(parser.hasNext());
+    assertTrue(parser.hasNext());
+    assertEquals("two", parser.next().getAsString());
 
-    assertThat(parser.hasNext()).isFalse();
-    assertThat(parser.hasNext()).isFalse();
+    assertFalse(parser.hasNext());
+    assertFalse(parser.hasNext());
   }
 
   @Test
   public void testCallingNextBeyondAvailableInput() {
-    JsonElement unused1 = parser.next();
-    JsonElement unused2 = parser.next();
-    // Parser should not go beyond available input
-    assertThrows(NoSuchElementException.class, parser::next);
+    parser.next();
+    parser.next();
+    try {
+      parser.next();
+      fail("Parser should not go beyond available input");
+    } catch (NoSuchElementException expected) {
+    }
   }
 
   @Test
   public void testEmptyInput() {
     JsonStreamParser parser = new JsonStreamParser("");
-    JsonIOException e = assertThrows(JsonIOException.class, parser::next);
-    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    try {
+      parser.next();
+      fail();
+    } catch (JsonIOException e) {
+      assertTrue(e.getCause() instanceof EOFException);
+    }
 
     parser = new JsonStreamParser("");
-    e = assertThrows(JsonIOException.class, parser::hasNext);
-    assertThat(e).hasCauseThat().isInstanceOf(EOFException.class);
+    try {
+      parser.hasNext();
+      fail();
+    } catch (JsonIOException e) {
+      assertTrue(e.getCause() instanceof EOFException);
+    }
   }
 
   @Test
   public void testIncompleteInput() {
     JsonStreamParser parser = new JsonStreamParser("[");
-    assertThat(parser.hasNext()).isTrue();
-    assertThrows(JsonSyntaxException.class, parser::next);
+    assertTrue(parser.hasNext());
+    try {
+      parser.next();
+      fail();
+    } catch (JsonSyntaxException e) {
+    }
   }
 
   @Test
   public void testMalformedInput() {
     JsonStreamParser parser = new JsonStreamParser(":");
-    assertThrows(JsonSyntaxException.class, parser::hasNext);
+    try {
+      parser.hasNext();
+      fail();
+    } catch (JsonSyntaxException e) {
+    }
 
     parser = new JsonStreamParser(":");
-    assertThrows(JsonSyntaxException.class, parser::next);
+    try {
+      parser.next();
+      fail();
+    } catch (JsonSyntaxException e) {
+    }
   }
 }

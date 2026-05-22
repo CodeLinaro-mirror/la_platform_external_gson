@@ -15,14 +15,15 @@
  */
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.TypeAdapter;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
+import java.io.IOException;
 import java.util.regex.Pattern;
 import org.junit.Before;
 import org.junit.Test;
@@ -41,54 +42,52 @@ public class GsonVersionDiagnosticsTest {
 
   @Before
   public void setUp() {
-    gson =
-        new GsonBuilder()
-            .registerTypeAdapter(
-                TestType.class,
-                new TypeAdapter<TestType>() {
-                  @Override
-                  public void write(JsonWriter out, TestType value) {
-                    throw new AssertionError("Expected during serialization");
-                  }
-
-                  @Override
-                  public TestType read(JsonReader in) {
-                    throw new AssertionError("Expected during deserialization");
-                  }
-                })
-            .create();
+    gson = new GsonBuilder().registerTypeAdapter(TestType.class, new TypeAdapter<TestType>() {
+      @Override public void write(JsonWriter out, TestType value) {
+        throw new AssertionError("Expected during serialization");
+      }
+      @Override public TestType read(JsonReader in) throws IOException {
+        throw new AssertionError("Expected during deserialization");
+      }
+    }).create();
   }
 
   @Test
   public void testVersionPattern() {
-    assertThat("(GSON 2.8.5)").matches(GSON_VERSION_PATTERN);
-    assertThat("(GSON 2.8.5-SNAPSHOT)").matches(GSON_VERSION_PATTERN);
+    assertTrue(GSON_VERSION_PATTERN.matcher("(GSON 2.8.5)").matches());
+    assertTrue(GSON_VERSION_PATTERN.matcher("(GSON 2.8.5-SNAPSHOT)").matches());
   }
 
   @Test
   public void testAssertionErrorInSerializationPrintsVersion() {
-    AssertionError e = assertThrows(AssertionError.class, () -> gson.toJson(new TestType()));
-    ensureAssertionErrorPrintsGsonVersion(e);
+    try {
+      gson.toJson(new TestType());
+      fail();
+    } catch (AssertionError expected) {
+      ensureAssertionErrorPrintsGsonVersion(expected);
+    }
   }
 
   @Test
   public void testAssertionErrorInDeserializationPrintsVersion() {
-    AssertionError e =
-        assertThrows(AssertionError.class, () -> gson.fromJson("{'a':'abc'}", TestType.class));
-
-    ensureAssertionErrorPrintsGsonVersion(e);
+    try {
+      gson.fromJson("{'a':'abc'}", TestType.class);
+      fail();
+    } catch (AssertionError expected) {
+      ensureAssertionErrorPrintsGsonVersion(expected);
+    }
   }
 
-  private static void ensureAssertionErrorPrintsGsonVersion(AssertionError expected) {
+  private void ensureAssertionErrorPrintsGsonVersion(AssertionError expected) {
     String msg = expected.getMessage();
     // System.err.println(msg);
     int start = msg.indexOf("(GSON");
-    assertThat(start > 0).isTrue();
+    assertTrue(start > 0);
     int end = msg.indexOf("):") + 1;
-    assertThat(end > 0 && end > start + 6).isTrue();
+    assertTrue(end > 0 && end > start + 6);
     String version = msg.substring(start, end);
     // System.err.println(version);
-    assertThat(version).matches(GSON_VERSION_PATTERN);
+    assertTrue(GSON_VERSION_PATTERN.matcher(version).matches());
   }
 
   private static final class TestType {

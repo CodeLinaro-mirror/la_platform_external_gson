@@ -15,7 +15,10 @@
  */
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -45,15 +48,15 @@ public class VersioningTest {
     Version1 target = new Version1();
     Gson gson = gsonWithVersion(1.29);
     String json = gson.toJson(target);
-    assertThat(json).contains("\"a\":" + A);
+    assertTrue(json.contains("\"a\":" + A));
 
     gson = gsonWithVersion(1.3);
     json = gson.toJson(target);
-    assertThat(json).doesNotContain("\"a\":" + A);
+    assertFalse(json.contains("\"a\":" + A));
 
     gson = gsonWithVersion(1.31);
     json = gson.toJson(target);
-    assertThat(json).doesNotContain("\"a\":" + A);
+    assertFalse(json.contains("\"a\":" + A));
   }
 
   @Test
@@ -62,15 +65,15 @@ public class VersioningTest {
 
     Gson gson = gsonWithVersion(1.29);
     Version1 version1 = gson.fromJson(json, Version1.class);
-    assertThat(version1.a).isEqualTo(3);
+    assertEquals(3, version1.a);
 
     gson = gsonWithVersion(1.3);
     version1 = gson.fromJson(json, Version1.class);
-    assertThat(version1.a).isEqualTo(A);
+    assertEquals(A, version1.a);
 
     gson = gsonWithVersion(1.31);
     version1 = gson.fromJson(json, Version1.class);
-    assertThat(version1.a).isEqualTo(A);
+    assertEquals(A, version1.a);
   }
 
   @Test
@@ -78,48 +81,43 @@ public class VersioningTest {
     Gson gson = gsonWithVersion(1.0);
     String json1 = gson.toJson(new Version1());
     String json2 = gson.toJson(new Version1_1());
-    assertThat(json2).isEqualTo(json1);
+    assertEquals(json1, json2);
   }
 
   @Test
   public void testVersionedClassesDeserialization() {
     Gson gson = gsonWithVersion(1.0);
     String json = "{\"a\":3,\"b\":4,\"c\":5}";
-
     Version1 version1 = gson.fromJson(json, Version1.class);
-    assertThat(version1.a).isEqualTo(3);
-    assertThat(version1.b).isEqualTo(4);
-
-    @SuppressWarnings("MemberName")
+    assertEquals(3, version1.a);
+    assertEquals(4, version1.b);
     Version1_1 version1_1 = gson.fromJson(json, Version1_1.class);
-    assertThat(version1_1.a).isEqualTo(3);
-    assertThat(version1_1.b).isEqualTo(4);
-    assertThat(version1_1.c).isEqualTo(C);
+    assertEquals(3, version1_1.a);
+    assertEquals(4, version1_1.b);
+    assertEquals(C, version1_1.c);
   }
 
   @Test
   public void testIgnoreLaterVersionClassSerialization() {
     Gson gson = gsonWithVersion(1.0);
-    assertThat(gson.toJson(new Version1_2())).isEqualTo("null");
+    assertEquals("null", gson.toJson(new Version1_2()));
   }
 
   @Test
   public void testIgnoreLaterVersionClassDeserialization() {
     Gson gson = gsonWithVersion(1.0);
     String json = "{\"a\":3,\"b\":4,\"c\":5,\"d\":6}";
-
-    @SuppressWarnings("MemberName")
     Version1_2 version1_2 = gson.fromJson(json, Version1_2.class);
     // Since the class is versioned to be after 1.0, we expect null
     // This is the new behavior in Gson 2.0
-    assertThat(version1_2).isNull();
+    assertNull(version1_2);
   }
 
   @Test
   public void testVersionedGsonWithUnversionedClassesSerialization() {
     Gson gson = gsonWithVersion(1.0);
     BagOfPrimitives target = new BagOfPrimitives(10, 20, false, "stringValue");
-    assertThat(gson.toJson(target)).isEqualTo(target.getExpectedJson());
+    assertEquals(target.getExpectedJson(), gson.toJson(target));
   }
 
   @Test
@@ -132,7 +130,7 @@ public class VersioningTest {
     expected.intValue = 20;
     expected.booleanValue = false;
     BagOfPrimitives actual = gson.fromJson(json, BagOfPrimitives.class);
-    assertThat(actual).isEqualTo(expected);
+    assertEquals(expected, actual);
   }
 
   @Test
@@ -140,19 +138,19 @@ public class VersioningTest {
     Gson gson = gsonWithVersion(1.0);
     SinceUntilMixing target = new SinceUntilMixing();
     String json = gson.toJson(target);
-    assertThat(json).doesNotContain("\"b\":" + B);
+    assertFalse(json.contains("\"b\":" + B));
 
     gson = gsonWithVersion(1.2);
     json = gson.toJson(target);
-    assertThat(json).contains("\"b\":" + B);
+    assertTrue(json.contains("\"b\":" + B));
 
     gson = gsonWithVersion(1.3);
     json = gson.toJson(target);
-    assertThat(json).doesNotContain("\"b\":" + B);
+    assertFalse(json.contains("\"b\":" + B));
 
     gson = gsonWithVersion(1.4);
     json = gson.toJson(target);
-    assertThat(json).doesNotContain("\"b\":" + B);
+    assertFalse(json.contains("\"b\":" + B));
   }
 
   @Test
@@ -160,40 +158,34 @@ public class VersioningTest {
     String json = "{\"a\":5,\"b\":6}";
     Gson gson = gsonWithVersion(1.0);
     SinceUntilMixing result = gson.fromJson(json, SinceUntilMixing.class);
-    assertThat(result.a).isEqualTo(5);
-    assertThat(result.b).isEqualTo(B);
+    assertEquals(5, result.a);
+    assertEquals(B, result.b);
 
     gson = gsonWithVersion(1.2);
     result = gson.fromJson(json, SinceUntilMixing.class);
-    assertThat(result.a).isEqualTo(5);
-    assertThat(result.b).isEqualTo(6);
+    assertEquals(5, result.a);
+    assertEquals(6, result.b);
 
     gson = gsonWithVersion(1.3);
     result = gson.fromJson(json, SinceUntilMixing.class);
-    assertThat(result.a).isEqualTo(5);
-    assertThat(result.b).isEqualTo(B);
+    assertEquals(5, result.a);
+    assertEquals(B, result.b);
 
     gson = gsonWithVersion(1.4);
     result = gson.fromJson(json, SinceUntilMixing.class);
-    assertThat(result.a).isEqualTo(5);
-    assertThat(result.b).isEqualTo(B);
+    assertEquals(5, result.a);
+    assertEquals(B, result.b);
   }
 
   private static class Version1 {
-    @Until(1.3)
-    int a = A;
-
-    @Since(1.0)
-    int b = B;
+    @Until(1.3) int a = A;
+    @Since(1.0) int b = B;
   }
 
-  @SuppressWarnings("MemberName")
   private static class Version1_1 extends Version1 {
-    @Since(1.1)
-    int c = C;
+    @Since(1.1) int c = C;
   }
 
-  @SuppressWarnings("MemberName")
   @Since(1.2)
   private static class Version1_2 extends Version1_1 {
     @SuppressWarnings("unused")

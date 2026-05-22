@@ -16,9 +16,10 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 
-import com.google.gson.internal.GsonTypes;
+import com.google.gson.internal.$Gson$Types;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.GenericArrayType;
 import java.lang.reflect.Type;
@@ -27,7 +28,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 /**
- * Unit tests for the {@code GenericArrayType}s created by the {@link GsonTypes} class.
+ * Unit tests for the {@code GenericArrayType}s created by the {@link $Gson$Types} class.
  *
  * @author Inderjeet Singh
  * @author Joel Leitch
@@ -37,8 +38,7 @@ public class GenericArrayTypeTest {
 
   @Before
   public void setUp() throws Exception {
-    ourType =
-        GsonTypes.arrayOf(GsonTypes.newParameterizedTypeWithOwner(null, List.class, String.class));
+    ourType = $Gson$Types.arrayOf($Gson$Types.newParameterizedTypeWithOwner(null, List.class, String.class));
   }
 
   @Test
@@ -46,15 +46,15 @@ public class GenericArrayTypeTest {
     Type parameterizedType = new TypeToken<List<String>>() {}.getType();
     Type genericArrayType = new TypeToken<List<String>[]>() {}.getType();
 
-    assertThat(ourType.getGenericComponentType()).isEqualTo(parameterizedType);
-    assertThat(ourType).isEqualTo(genericArrayType);
-    assertThat(ourType.hashCode()).isEqualTo(genericArrayType.hashCode());
+    assertEquals(parameterizedType, ourType.getGenericComponentType());
+    assertEquals(genericArrayType, ourType);
+    assertEquals(genericArrayType.hashCode(), ourType.hashCode());
   }
 
   @Test
   public void testNotEquals() throws Exception {
     Type differentGenericArrayType = new TypeToken<List<String>[][]>() {}.getType();
-    assertThat(differentGenericArrayType.equals(ourType)).isFalse();
-    assertThat(ourType.equals(differentGenericArrayType)).isFalse();
+    assertFalse(differentGenericArrayType.equals(ourType));
+    assertFalse(ourType.equals(differentGenericArrayType));
   }
 }

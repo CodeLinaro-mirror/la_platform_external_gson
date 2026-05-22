@@ -15,8 +15,8 @@
  */
 package com.google.gson.functional;
 
-import static com.google.common.truth.Truth.assertThat;
 import static java.util.Collections.singletonList;
+import static org.junit.Assert.assertEquals;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -25,12 +25,13 @@ import java.util.List;
 import org.junit.Before;
 import org.junit.Test;
 
-/** Functional tests for leniency option. */
+/**
+ * Functional tests for leniency option.
+ */
 public class LeniencyTest {
 
   private Gson gson;
 
-  @SuppressWarnings({"deprecation", "InlineMeInliner"}) // for GsonBuilder.setLenient
   @Before
   public void setUp() throws Exception {
     gson = new GsonBuilder().setLenient().create();
@@ -38,12 +39,10 @@ public class LeniencyTest {
 
   @Test
   public void testLenientFromJson() {
-    List<String> json =
-        gson.fromJson(
-            "[ # One!\n" //
-                + "  'Hi' #Element!\n" //
-                + "] # Array!",
-            new TypeToken<List<String>>() {}.getType());
-    assertThat(json).isEqualTo(singletonList("Hi"));
+    List<String> json = gson.fromJson(""
+        + "[ # One!\n"
+        + "  'Hi' #Element!\n"
+        + "] # Array!", new TypeToken<List<String>>() {}.getType());
+    assertEquals(singletonList("Hi"), json);
   }
 }

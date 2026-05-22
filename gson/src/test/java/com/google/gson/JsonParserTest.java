@@ -16,8 +16,9 @@
 
 package com.google.gson;
 
-import static com.google.common.truth.Truth.assertThat;
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import com.google.gson.common.TestTypes.BagOfPrimitives;
 import com.google.gson.internal.Streams;
@@ -37,61 +38,75 @@ public class JsonParserTest {
 
   @Test
   public void testParseInvalidJson() {
-    assertThrows(JsonSyntaxException.class, () -> JsonParser.parseString("[[]"));
+    try {
+      JsonParser.parseString("[[]");
+      fail();
+    } catch (JsonSyntaxException expected) { }
   }
 
   @Test
   public void testParseUnquotedStringArrayFails() {
     JsonElement element = JsonParser.parseString("[a,b,c]");
-    assertThat(element.getAsJsonArray().get(0).getAsString()).isEqualTo("a");
-    assertThat(element.getAsJsonArray().get(1).getAsString()).isEqualTo("b");
-    assertThat(element.getAsJsonArray().get(2).getAsString()).isEqualTo("c");
-    assertThat(element.getAsJsonArray()).hasSize(3);
+    assertEquals("a", element.getAsJsonArray().get(0).getAsString());
+    assertEquals("b", element.getAsJsonArray().get(1).getAsString());
+    assertEquals("c", element.getAsJsonArray().get(2).getAsString());
+    assertEquals(3, element.getAsJsonArray().size());
   }
 
   @Test
   public void testParseString() {
     String json = "{a:10,b:'c'}";
     JsonElement e = JsonParser.parseString(json);
-    assertThat(e.isJsonObject()).isTrue();
-    assertThat(e.getAsJsonObject().get("a").getAsInt()).isEqualTo(10);
-    assertThat(e.getAsJsonObject().get("b").getAsString()).isEqualTo("c");
+    assertTrue(e.isJsonObject());
+    assertEquals(10, e.getAsJsonObject().get("a").getAsInt());
+    assertEquals("c", e.getAsJsonObject().get("b").getAsString());
   }
 
   @Test
   public void testParseEmptyString() {
     JsonElement e = JsonParser.parseString("\"   \"");
-    assertThat(e.isJsonPrimitive()).isTrue();
-    assertThat(e.getAsString()).isEqualTo("   ");
+    assertTrue(e.isJsonPrimitive());
+    assertEquals("   ", e.getAsString());
   }
 
   @Test
   public void testParseEmptyWhitespaceInput() {
     JsonElement e = JsonParser.parseString("     ");
-    assertThat(e.isJsonNull()).isTrue();
+    assertTrue(e.isJsonNull());
   }
 
   @Test
   public void testParseUnquotedSingleWordStringFails() {
-    assertThat(JsonParser.parseString("Test").getAsString()).isEqualTo("Test");
+    assertEquals("Test", JsonParser.parseString("Test").getAsString());
   }
 
   @Test
   public void testParseUnquotedMultiWordStringFails() {
-    assertThrows(
-        JsonSyntaxException.class, () -> JsonParser.parseString("Test is a test..blah blah"));
+    String unquotedSentence = "Test is a test..blah blah";
+    try {
+      JsonParser.parseString(unquotedSentence);
+      fail();
+    } catch (JsonSyntaxException expected) { }
   }
 
   @Test
   public void testParseMixedArray() {
     String json = "[{},13,\"stringValue\"]";
     JsonElement e = JsonParser.parseString(json);
-    assertThat(e.isJsonArray()).isTrue();
+    assertTrue(e.isJsonArray());
 
-    JsonArray array = e.getAsJsonArray();
-    assertThat(array.get(0).toString()).isEqualTo("{}");
-    assertThat(array.get(1).getAsInt()).isEqualTo(13);
-    assertThat(array.get(2).getAsString()).isEqualTo("stringValue");
+    JsonArray  array = e.getAsJsonArray();
+    assertEquals("{}", array.get(0).toString());
+    assertEquals(13, array.get(1).getAsInt());
+    assertEquals("stringValue", array.get(2).getAsString());
+  }
+
+  private static String repeat(String s, int times) {
+    StringBuilder stringBuilder = new StringBuilder(s.length() * times);
+    for (int i = 0; i < times; i++) {
+      stringBuilder.append(s);
+    }
+    return stringBuilder.toString();
   }
 
   /** Deeply nested JSON arrays should not cause {@link StackOverflowError} */
@@ -99,21 +114,19 @@ public class JsonParserTest {
   public void testParseDeeplyNestedArrays() throws IOException {
     int times = 10000;
     // [[[ ... ]]]
-    String json = "[".repeat(times) + "]".repeat(times);
-    JsonReader jsonReader = new JsonReader(new StringReader(json));
-    jsonReader.setNestingLimit(Integer.MAX_VALUE);
+    String json = repeat("[", times) + repeat("]", times);
 
     int actualTimes = 0;
-    JsonArray current = JsonParser.parseReader(jsonReader).getAsJsonArray();
+    JsonArray current = JsonParser.parseString(json).getAsJsonArray();
     while (true) {
       actualTimes++;
       if (current.isEmpty()) {
         break;
       }
-      assertThat(current.size()).isEqualTo(1);
+      assertEquals(1, current.size());
       current = current.get(0).getAsJsonArray();
     }
-    assertThat(actualTimes).isEqualTo(times);
+    assertEquals(times, actualTimes);
   }
 
   /** Deeply nested JSON objects should not cause {@link StackOverflowError} */
@@ -121,14 +134,12 @@ public class JsonParserTest {
   public void testParseDeeplyNestedObjects() throws IOException {
     int times = 10000;
     // {"a":{"a": ... {"a":null} ... }}
-    String json = "{\"a\":".repeat(times) + "null" + "}".repeat(times);
-    JsonReader jsonReader = new JsonReader(new StringReader(json));
-    jsonReader.setNestingLimit(Integer.MAX_VALUE);
+    String json = repeat("{\"a\":", times) + "null" + repeat("}", times);
 
     int actualTimes = 0;
-    JsonObject current = JsonParser.parseReader(jsonReader).getAsJsonObject();
+    JsonObject current = JsonParser.parseString(json).getAsJsonObject();
     while (true) {
-      assertThat(current.size()).isEqualTo(1);
+      assertEquals(1, current.size());
       actualTimes++;
       JsonElement next = current.get("a");
       if (next.isJsonNull()) {
@@ -137,16 +148,16 @@ public class JsonParserTest {
         current = next.getAsJsonObject();
       }
     }
-    assertThat(actualTimes).isEqualTo(times);
+    assertEquals(times, actualTimes);
   }
 
   @Test
   public void testParseReader() {
     StringReader reader = new StringReader("{a:10,b:'c'}");
     JsonElement e = JsonParser.parseReader(reader);
-    assertThat(e.isJsonObject()).isTrue();
-    assertThat(e.getAsJsonObject().get("a").getAsInt()).isEqualTo(10);
-    assertThat(e.getAsJsonObject().get("b").getAsString()).isEqualTo("c");
+    assertTrue(e.isJsonObject());
+    assertEquals(10, e.getAsJsonObject().get("a").getAsInt());
+    assertEquals("c", e.getAsJsonObject().get("b").getAsString());
   }
 
   @Test
@@ -160,39 +171,12 @@ public class JsonParserTest {
     CharArrayReader reader = new CharArrayReader(writer.toCharArray());
 
     JsonReader parser = new JsonReader(reader);
-    parser.setStrictness(Strictness.LENIENT);
+    parser.setLenient(true);
     JsonElement element1 = Streams.parse(parser);
     JsonElement element2 = Streams.parse(parser);
     BagOfPrimitives actualOne = gson.fromJson(element1, BagOfPrimitives.class);
-    assertThat(actualOne.stringValue).isEqualTo("one");
+    assertEquals("one", actualOne.stringValue);
     BagOfPrimitives actualTwo = gson.fromJson(element2, BagOfPrimitives.class);
-    assertThat(actualTwo.stringValue).isEqualTo("two");
-  }
-
-  @Test
-  public void testLegacyStrict() {
-    JsonReader reader = new JsonReader(new StringReader("unquoted"));
-    Strictness strictness = Strictness.LEGACY_STRICT;
-    // LEGACY_STRICT is ignored by JsonParser later; parses in lenient mode instead
-    reader.setStrictness(strictness);
-
-    assertThat(JsonParser.parseReader(reader)).isEqualTo(new JsonPrimitive("unquoted"));
-    // Original strictness was restored
-    assertThat(reader.getStrictness()).isEqualTo(strictness);
-  }
-
-  @Test
-  public void testStrict() {
-    JsonReader reader = new JsonReader(new StringReader("faLsE"));
-    Strictness strictness = Strictness.STRICT;
-    reader.setStrictness(strictness);
-
-    var e = assertThrows(JsonSyntaxException.class, () -> JsonParser.parseReader(reader));
-    assertThat(e)
-        .hasCauseThat()
-        .hasMessageThat()
-        .startsWith("Use JsonReader.setStrictness(Strictness.LENIENT) to accept malformed JSON");
-    // Original strictness was kept
-    assertThat(reader.getStrictness()).isEqualTo(strictness);
+    assertEquals("two", actualTwo.stringValue);
   }
 }

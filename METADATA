@@ -13,14 +13,14 @@ third_party {
     type: GIT
     value: "https://github.com/google/gson.git"
   }
-  version: "gson-parent-2.14.0"
+  version: "gson-parent-2.10.1"
   license_type: NOTICE
   security {
-    tag: "NVD-CPE2.3:cpe:/a:google:gson:2.14.0"
+    tag: "NVD-CPE2.3:cpe:/a:google:gson:2.10.1"
   }
   last_upgrade_date {
-    year: 2026
-    month: 5
-    day: 19
+    year: 2023
+    month: 9
+    day: 27
   }
 }
