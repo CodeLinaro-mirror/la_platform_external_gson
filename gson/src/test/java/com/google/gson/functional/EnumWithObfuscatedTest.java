@@ -16,8 +16,8 @@
 
 package com.google.gson.functional;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
@@ -47,15 +47,14 @@ public class EnumWithObfuscatedTest {
 
   @Test
   public void testEnumClassWithObfuscated() {
-    for (Gender enumConstant: Gender.class.getEnumConstants()) {
-      try {
-        Gender.class.getField(enumConstant.name());
-        fail("Enum is not obfuscated");
-      } catch (NoSuchFieldException ignore) {
-      }
+    for (Gender enumConstant : Gender.class.getEnumConstants()) {
+      assertThrows(
+          "Enum is not obfuscated",
+          NoSuchFieldException.class,
+          () -> Gender.class.getField(enumConstant.name()));
     }
 
-    assertEquals(Gender.MALE, gson.fromJson("\"MAIL\"", Gender.class));
-    assertEquals("\"MAIL\"", gson.toJson(Gender.MALE, Gender.class));
+    assertThat(gson.fromJson("\"MAIL\"", Gender.class)).isEqualTo(Gender.MALE);
+    assertThat(gson.toJson(Gender.MALE, Gender.class)).isEqualTo("\"MAIL\"");
   }
 }

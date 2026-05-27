@@ -16,11 +16,8 @@
 
 package com.google.gson.internal;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import com.google.gson.common.MoreAsserts;
 import java.io.ByteArrayInputStream;
@@ -28,9 +25,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.ConcurrentModificationException;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -45,8 +41,8 @@ public final class LinkedTreeMapTest {
     map.put("a", "android");
     map.put("c", "cola");
     map.put("b", "bbq");
-    assertIterationOrder(map.keySet(), "a", "c", "b");
-    assertIterationOrder(map.values(), "android", "cola", "bbq");
+    assertThat(map.keySet()).containsExactly("a", "c", "b").inOrder();
+    assertThat(map.values()).containsExactly("android", "cola", "bbq").inOrder();
   }
 
   @Test
@@ -55,140 +51,130 @@ public final class LinkedTreeMapTest {
     map.put("a", "android");
     map.put("c", "cola");
     map.put("b", "bbq");
-    Iterator<Map.Entry<String,String>> it = map.entrySet().iterator();
+    Iterator<Map.Entry<String, String>> it = map.entrySet().iterator();
     it.next();
     it.next();
     it.next();
     it.remove();
-    assertIterationOrder(map.keySet(), "a", "c");
+    assertThat(map.keySet()).containsExactly("a", "c").inOrder();
   }
 
   @Test
+  @SuppressWarnings("ModifiedButNotUsed")
   public void testPutNullKeyFails() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
-    try {
-      map.put(null, "android");
-      fail();
-    } catch (NullPointerException expected) {
-    }
+    var e = assertThrows(NullPointerException.class, () -> map.put(null, "android"));
+    assertThat(e).hasMessageThat().isEqualTo("key == null");
   }
 
   @Test
+  @SuppressWarnings("ModifiedButNotUsed")
   public void testPutNonComparableKeyFails() {
     LinkedTreeMap<Object, String> map = new LinkedTreeMap<>();
-    try {
-      map.put(new Object(), "android");
-      fail();
-    } catch (ClassCastException expected) {}
+    assertThrows(ClassCastException.class, () -> map.put(new Object(), "android"));
   }
 
   @Test
   public void testPutNullValue() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
     map.put("a", null);
-    assertEquals(1, map.size());
-    assertTrue(map.containsKey("a"));
-    assertTrue(map.containsValue(null));
-    assertNull(map.get("a"));
+
+    assertThat(map).hasSize(1);
+    assertThat(map.containsKey("a")).isTrue();
+    assertThat(map.containsValue(null)).isTrue();
+    assertThat(map.get("a")).isNull();
   }
 
   @Test
   public void testPutNullValue_Forbidden() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>(false);
-    try {
-      map.put("a", null);
-      fail();
-    } catch (NullPointerException e) {
-      assertEquals("value == null", e.getMessage());
-    }
-    assertEquals(0, map.size());
-    assertFalse(map.containsKey("a"));
-    assertFalse(map.containsValue(null));
+    var e = assertThrows(NullPointerException.class, () -> map.put("a", null));
+    assertThat(e).hasMessageThat().isEqualTo("value == null");
+
+    assertThat(map).hasSize(0);
+    assertThat(map).doesNotContainKey("a");
+    assertThat(map.containsValue(null)).isFalse();
   }
 
   @Test
   public void testEntrySetValueNull() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
     map.put("a", "1");
-    assertEquals("1", map.get("a"));
+    assertThat(map.get("a")).isEqualTo("1");
     Entry<String, String> entry = map.entrySet().iterator().next();
-    assertEquals("a", entry.getKey());
-    assertEquals("1", entry.getValue());
+    assertThat(entry.getKey()).isEqualTo("a");
+    assertThat(entry.getValue()).isEqualTo("1");
     entry.setValue(null);
-    assertNull(entry.getValue());
+    assertThat(entry.getValue()).isNull();
 
-    assertTrue(map.containsKey("a"));
-    assertTrue(map.containsValue(null));
-    assertNull(map.get("a"));
+    assertThat(map.containsKey("a")).isTrue();
+    assertThat(map.containsValue(null)).isTrue();
+    assertThat(map.get("a")).isNull();
   }
-
 
   @Test
   public void testEntrySetValueNull_Forbidden() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>(false);
     map.put("a", "1");
     Entry<String, String> entry = map.entrySet().iterator().next();
-    try {
-      entry.setValue(null);
-      fail();
-    } catch (NullPointerException e) {
-      assertEquals("value == null", e.getMessage());
-    }
-    assertEquals("1", entry.getValue());
-    assertEquals("1", map.get("a"));
-    assertFalse(map.containsValue(null));
+    var e = assertThrows(NullPointerException.class, () -> entry.setValue(null));
+    assertThat(e).hasMessageThat().isEqualTo("value == null");
+
+    assertThat(entry.getValue()).isEqualTo("1");
+    assertThat(map.get("a")).isEqualTo("1");
+    assertThat(map.containsValue(null)).isFalse();
   }
 
   @Test
   public void testContainsNonComparableKeyReturnsFalse() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
     map.put("a", "android");
-    assertFalse(map.containsKey(new Object()));
+    assertThat(map).doesNotContainKey(new Object());
   }
 
   @Test
   public void testContainsNullKeyIsAlwaysFalse() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
-    assertFalse(map.containsKey(null));
+    assertThat(map.containsKey(null)).isFalse();
     map.put("a", "android");
-    assertFalse(map.containsKey(null));
+    assertThat(map.containsKey(null)).isFalse();
   }
 
   @Test
   public void testPutOverrides() throws Exception {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
-    assertNull(map.put("d", "donut"));
-    assertNull(map.put("e", "eclair"));
-    assertNull(map.put("f", "froyo"));
-    assertEquals(3, map.size());
+    assertThat(map.put("d", "donut")).isNull();
+    assertThat(map.put("e", "eclair")).isNull();
+    assertThat(map.put("f", "froyo")).isNull();
+    assertThat(map).hasSize(3);
 
-    assertEquals("donut", map.get("d"));
-    assertEquals("donut", map.put("d", "done"));
-    assertEquals(3, map.size());
+    assertThat(map.get("d")).isEqualTo("donut");
+    assertThat(map.put("d", "done")).isEqualTo("donut");
+    assertThat(map).hasSize(3);
   }
 
   @Test
   public void testEmptyStringValues() {
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
     map.put("a", "");
-    assertTrue(map.containsKey("a"));
-    assertEquals("", map.get("a"));
+    assertThat(map.containsKey("a")).isTrue();
+    assertThat(map.get("a")).isEqualTo("");
   }
 
   @Test
-  public void testLargeSetOfRandomKeys() throws Exception {
+  public void testLargeSetOfRandomKeys() {
     Random random = new Random(1367593214724L);
     LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
     String[] keys = new String[1000];
     for (int i = 0; i < keys.length; i++) {
-      keys[i] = Integer.toString(Math.abs(random.nextInt()), 36) + "-" + i;
+      keys[i] = Integer.toString(random.nextInt(), 36) + "-" + i;
       map.put(keys[i], "" + i);
     }
 
     for (int i = 0; i < keys.length; i++) {
       String key = keys[i];
-      assertTrue(map.containsKey(key));
-      assertEquals("" + i, map.get(key));
+      assertThat(map.containsKey(key)).isTrue();
+      assertThat(map.get(key)).isEqualTo("" + i);
     }
   }
 
@@ -199,8 +185,8 @@ public final class LinkedTreeMapTest {
     map.put("c", "cola");
     map.put("b", "bbq");
     map.clear();
-    assertIterationOrder(map.keySet());
-    assertEquals(0, map.size());
+    assertThat(map.keySet()).isEmpty();
+    assertThat(map).isEmpty();
   }
 
   @Test
@@ -232,16 +218,36 @@ public final class LinkedTreeMapTest {
     ObjectInputStream objIn = new ObjectInputStream(new ByteArrayInputStream(out.toByteArray()));
     @SuppressWarnings("unchecked")
     Map<String, Integer> deserialized = (Map<String, Integer>) objIn.readObject();
-    assertEquals(Collections.singletonMap("a", 1), deserialized);
+    assertThat(deserialized).isEqualTo(Collections.singletonMap("a", 1));
   }
 
-  @SuppressWarnings("varargs")
-  @SafeVarargs
-  private final <T> void assertIterationOrder(Iterable<T> actual, T... expected) {
-    ArrayList<T> actualList = new ArrayList<>();
-    for (T t : actual) {
-      actualList.add(t);
-    }
-    assertEquals(Arrays.asList(expected), actualList);
+  @Test
+  public void testClearInvalidatesExistingIterator() {
+    LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
+    map.put("key1", "value1");
+    map.put("key2", "value2");
+    map.put("key3", "value3");
+
+    Iterator<Map.Entry<String, String>> iterator = map.entrySet().iterator();
+    assertThat(iterator.hasNext()).isTrue();
+
+    map.clear();
+
+    assertThrows(ConcurrentModificationException.class, iterator::next);
+  }
+
+  @Test
+  public void testClearInvalidatesExistingKeySetIterator() {
+    LinkedTreeMap<String, String> map = new LinkedTreeMap<>();
+    map.put("key1", "value1");
+    map.put("key2", "value2");
+    map.put("key3", "value3");
+
+    Iterator<String> iterator = map.keySet().iterator();
+    assertThat(iterator.hasNext()).isTrue();
+
+    map.clear();
+
+    assertThrows(ConcurrentModificationException.class, iterator::next);
   }
 }
