@@ -52,6 +52,19 @@ java_library {
     ],
 }
 
+java_library_host {
+    name: "gson-protobuf",
+    srcs: ["proto/src/main/java/com/google/gson/protobuf/*.java"],
+    static_libs: [
+        "gson",
+        "libprotobuf-java-full",
+        "guava",
+        "jspecify",
+        "error_prone_annotations",
+    ],
+    java_version: "11",
+}
+
 python_binary_host {
     name: "gson_version_generator",
     main: "version_generator.py",
